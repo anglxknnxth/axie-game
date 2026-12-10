@@ -1,0 +1,1348 @@
+{
+  "_meta": {
+    "game": "Axie Infinity: Classic (v2) — reference only",
+    "count": 131,
+    "notes": [
+      "Stats/effects from GameWith's Classic card list; values may differ from the final Classic patch.",
+      "classSource 'gamewith' = taken from GameWith class pages; 'inferred' = assigned by elimination/knowledge, verify before relying on it.",
+      "Body part (mouth/horn/back/tail) and melee/ranged type not included — define these in our own game.",
+      "Card names belong to Sky Mavis; rename them for the original game."
+    ]
+  },
+  "classGroups": {
+    "A": [
+      "reptile",
+      "plant",
+      "dusk"
+    ],
+    "B": [
+      "aquatic",
+      "bird",
+      "dawn"
+    ],
+    "C": [
+      "beast",
+      "bug",
+      "mech"
+    ],
+    "beats": {
+      "A": "B",
+      "B": "C",
+      "C": "A"
+    },
+    "advantageMultiplier": 1.15,
+    "disadvantageMultiplier": 0.85
+  },
+  "cards": [
+    {
+      "id": "acrobatic",
+      "name": "Acrobatic",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 100,
+      "shield": 45,
+      "effect": "Apply Speed+ to this Axie for 2 rounds when comboed with another card."
+    },
+    {
+      "id": "air-force-one",
+      "name": "Air Force One",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 125,
+      "shield": 30,
+      "effect": "Deal 120% damage when chained with another \"Trump\" card."
+    },
+    {
+      "id": "all-out-shot",
+      "name": "All-out Shot",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 110,
+      "shield": 0,
+      "effect": "Inflict 30% of this Axie's max HP to itself."
+    },
+    {
+      "id": "allergic-reaction",
+      "name": "Allergic Reaction",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 100,
+      "shield": 30,
+      "effect": "Deal 130% damage to debuffed targets."
+    },
+    {
+      "id": "anesthetic-bait",
+      "name": "Anesthetic Bait",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 60,
+      "shield": 80,
+      "effect": "Apply Stun when struck by Aquatic or Bird class cards. Can only trigger once per round."
+    },
+    {
+      "id": "angry-lam",
+      "name": "Angry Lam",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Deal 120% damage if this Axie's HP is below 50%."
+    },
+    {
+      "id": "aqua-deflect",
+      "name": "Aqua Deflect",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 80,
+      "effect": "Cannot be targeted by Aquatic cards if this Axie has teammates remaining."
+    },
+    {
+      "id": "aqua-stock",
+      "name": "Aqua Stock",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 45,
+      "shield": 80,
+      "effect": "Gain 1 energy if this Axie is struck by an Aquatic card."
+    },
+    {
+      "id": "aquaponics",
+      "name": "Aquaponics",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 70,
+      "shield": 30,
+      "effect": "Successful attacks restore 50 HP for each Anemone part this Axie possesses."
+    },
+    {
+      "id": "balloon-pop",
+      "name": "Balloon Pop",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 40,
+      "shield": 0,
+      "effect": "Apply Fear to target for 1 turn. If defending, apply Fear to self until next round."
+    },
+    {
+      "id": "bamboo-clan",
+      "name": "Bamboo Clan",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 80,
+      "effect": "Deal 20% more damage when chained with another Plant card."
+    },
+    {
+      "id": "barb-strike",
+      "name": "Barb Strike",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 90,
+      "shield": 40,
+      "effect": "Apply Poison to target when played in a chain."
+    },
+    {
+      "id": "black-bubble",
+      "name": "Black Bubble",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Apply Jinx to target for 2 rounds."
+    },
+    {
+      "id": "blackmail",
+      "name": "Blackmail",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Transfer all debuffs on this Axie to target."
+    },
+    {
+      "id": "blood-taste",
+      "name": "Blood Taste",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "effect": "Heal this Axie by the damage inflicted with this card."
+    },
+    {
+      "id": "branch-charge",
+      "name": "Branch Charge",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 125,
+      "shield": 25,
+      "effect": "Increase critical chance by 20% if comboed with two Plant cards."
+    },
+    {
+      "id": "bug-noise",
+      "name": "Bug Noise",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Apply Attack- to target."
+    },
+    {
+      "id": "bug-signal",
+      "name": "Bug Signal",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Steal energy from your opponent when chained with another \"Bug Signal\" card."
+    },
+    {
+      "id": "bug-splat",
+      "name": "Bug Splat",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 50,
+      "effect": "Deal 50% more damage when attacking Bug targets."
+    },
+    {
+      "id": "bulkwark",
+      "name": "Bulkwark",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 20,
+      "shield": 80,
+      "effect": "Reflect 40% of melee damage back at attacker."
+    },
+    {
+      "id": "buzzing-wind",
+      "name": "Buzzing Wind",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 10,
+      "shield": 30,
+      "effect": "Apply Fragile to target until next round."
+    },
+    {
+      "id": "carrot-hammer",
+      "name": "Carrot Hammer",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "effect": "Gain 1 energy if this Axie's shield breaks. Can only trigger once per round."
+    },
+    {
+      "id": "cattail-slap",
+      "name": "Cattail Slap",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 20,
+      "shield": 30,
+      "effect": "Draw a card if struck by a Beast, Bug, or Mech card."
+    },
+    {
+      "id": "chemical-warfare",
+      "name": "Chemical Warfare",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 30,
+      "shield": 100,
+      "effect": "Apply Stench to enemy for 1 round."
+    },
+    {
+      "id": "chitin-jump",
+      "name": "Chitin Jump",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 25,
+      "shield": 30,
+      "effect": "Prioritize furthest target."
+    },
+    {
+      "id": "chomp",
+      "name": "Chomp",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 75,
+      "shield": 50,
+      "effect": "Apply Stun to enemy when comboed with at least 2 additional cards."
+    },
+    {
+      "id": "clam-slash",
+      "name": "Clam Slash",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Apply Attack+ to this Axie when attacking Beast, Bug, or Mech targets."
+    },
+    {
+      "id": "cleanse-scent",
+      "name": "Cleanse Scent",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 0,
+      "shield": 45,
+      "effect": "Remove all debuffs from this Axie."
+    },
+    {
+      "id": "cockadoodledoo",
+      "name": "Cockadoodledoo",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 0,
+      "shield": 35,
+      "effect": "Apply Attack+ to this Axie."
+    },
+    {
+      "id": "cool-breeze",
+      "name": "Cool Breeze",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Chill to target for 2 rounds."
+    },
+    {
+      "id": "crimson-water",
+      "name": "Crimson Water",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Target injured enemy if this Axie's HP is below 50%."
+    },
+    {
+      "id": "critical-escape",
+      "name": "Critical Escape",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 20,
+      "effect": "Reduce damage taken by 15% this round."
+    },
+    {
+      "id": "dark-swoop",
+      "name": "Dark Swoop",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 10,
+      "shield": 0,
+      "effect": "Target fastest enemy."
+    },
+    {
+      "id": "death-mark",
+      "name": "Death Mark",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 100,
+      "shield": 30,
+      "effect": "Apply Lethal to target if this Axie's HP is below 30%."
+    },
+    {
+      "id": "deep-sea-gore",
+      "name": "Deep Sea Gore",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 50,
+      "shield": 80,
+      "effect": "Add 30% to this Axie's shield when attacking."
+    },
+    {
+      "id": "disarm",
+      "name": "Disarm",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 100,
+      "shield": 40,
+      "effect": "Apply Speed- to target for 2 rounds."
+    },
+    {
+      "id": "disguise",
+      "name": "Disguise",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 20,
+      "shield": 20,
+      "effect": "Gain 1 energy when comboed with a Plant card."
+    },
+    {
+      "id": "drain-bite",
+      "name": "Drain Bite",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 55,
+      "shield": 55,
+      "effect": "Heal this Axie by the damage this card inflicts."
+    },
+    {
+      "id": "dull-grip",
+      "name": "Dull Grip",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "effect": "Deal 30% more damage to shielded targets."
+    },
+    {
+      "id": "early-bird",
+      "name": "Early Bird",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 20,
+      "effect": "Deal 120% damage if this Axie attacks first."
+    },
+    {
+      "id": "eggbomb",
+      "name": "Eggbomb",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 0,
+      "effect": "Apply Aroma on this Axie until next round."
+    },
+    {
+      "id": "feather-lunge",
+      "name": "Feather Lunge",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 50,
+      "effect": "Deal 120% damage when chained with another \"Lunge\" card."
+    },
+    {
+      "id": "fish-hook",
+      "name": "Fish Hook",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 105,
+      "shield": 25,
+      "effect": "Apply Attack+ to this Axie when attacking Plant, Reptile, or Dusk targets."
+    },
+    {
+      "id": "flanking-smack",
+      "name": "Flanking Smack",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 100,
+      "shield": 40,
+      "effect": "Deal 120% damage if this Axie attacks first."
+    },
+    {
+      "id": "forest-spirit",
+      "name": "Forest Spirit",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 0,
+      "shield": 40,
+      "effect": "Heal front teammate for 120 HP. If there are no teammates, heal this Axie instead."
+    },
+    {
+      "id": "gas-unleash",
+      "name": "Gas Unleash",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 20,
+      "shield": 20,
+      "effect": "Apply Poison each time this card is used to attack or defend."
+    },
+    {
+      "id": "gerbil-jump",
+      "name": "Gerbil Jump",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 50,
+      "shield": 20,
+      "effect": "Skip the closest target if there are 2 or more enemies remaining."
+    },
+    {
+      "id": "grub-explode",
+      "name": "Grub Explode",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 65,
+      "shield": 0,
+      "effect": "Deal 200% damage when attacking in Last Stand. Axie's Last Stand ends after it attacks."
+    },
+    {
+      "id": "grub-surprise",
+      "name": "Grub Surprise",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 60,
+      "effect": "Apply Fear to shielded targets."
+    },
+    {
+      "id": "hare-dagger",
+      "name": "Hare Dagger",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 115,
+      "shield": 20,
+      "effect": "Draw a card if this Axie attacks at the beginning of the round."
+    },
+    {
+      "id": "headshot",
+      "name": "Headshot",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 130,
+      "shield": 0,
+      "effect": "Disable target's horn cards next round."
+    },
+    {
+      "id": "healing-aroma",
+      "name": "Healing Aroma",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 0,
+      "shield": 50,
+      "effect": "Heal this Axie for 120 HP."
+    },
+    {
+      "id": "heart-break",
+      "name": "Heart Break",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Morale- to enemy for 2 rounds."
+    },
+    {
+      "id": "hero-s-bane",
+      "name": "Hero's Bane",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 25,
+      "effect": "End target's Last Stand."
+    },
+    {
+      "id": "heroic-reward",
+      "name": "Heroic Reward",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 55,
+      "shield": 0,
+      "effect": "Draw a card when attacking an Aquatic, Bird or Dawn target."
+    },
+    {
+      "id": "ill-omened",
+      "name": "Ill-Omened",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Jinx to target for 2 rounds."
+    },
+    {
+      "id": "insectivore",
+      "name": "Insectivore",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Target Bug class enemy if this Axie's HP is below 50%."
+    },
+    {
+      "id": "ivory-chop",
+      "name": "Ivory Chop",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 70,
+      "shield": 70,
+      "effect": "Draw a card if this Axie's shield breaks. Can only trigger once per round."
+    },
+    {
+      "id": "ivory-stab",
+      "name": "Ivory Stab",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 30,
+      "effect": "Gain 1 energy per critical strike dealt by your team this round."
+    },
+    {
+      "id": "jar-barrage",
+      "name": "Jar Barrage",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 20,
+      "effect": "Attacks that break this Axie's shield cannot do additional damage. Can only trigger once per round."
+    },
+    {
+      "id": "juggling-balls",
+      "name": "Juggling Balls",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 40,
+      "shield": 30,
+      "effect": "Strike 3 times."
+    },
+    {
+      "id": "kotaro-bite",
+      "name": "Kotaro Bite",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 85,
+      "shield": 30,
+      "effect": "Gain 1 energy if target is faster than this Axie."
+    },
+    {
+      "id": "leek-leak",
+      "name": "Leek Leak",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 60,
+      "shield": 80,
+      "effect": "When hit, disable the attacker's ranged cards next round."
+    },
+    {
+      "id": "luna-absorb",
+      "name": "Luna Absorb",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 0,
+      "shield": 30,
+      "effect": "Gain 1 energy."
+    },
+    {
+      "id": "merry-legion",
+      "name": "Merry Legion",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 75,
+      "shield": 85,
+      "effect": "Add 20% shield to this Axie when played in a chain."
+    },
+    {
+      "id": "mite-bite",
+      "name": "Mite Bite",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 30,
+      "shield": 0,
+      "effect": "Deal 100% more damage when comboed with another card."
+    },
+    {
+      "id": "mystic-rush",
+      "name": "Mystic Rush",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 35,
+      "shield": 0,
+      "effect": "Apply Speed- to target for 2 rounds."
+    },
+    {
+      "id": "neuro-toxin",
+      "name": "Neuro Toxin",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 100,
+      "shield": 65,
+      "effect": "Apply Attack- to poisoned targets."
+    },
+    {
+      "id": "night-steal",
+      "name": "Night Steal",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 20,
+      "effect": "Steal 1 energy from your opponent when comboed with another card."
+    },
+    {
+      "id": "nile-strike",
+      "name": "Nile Strike",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 85,
+      "shield": 60,
+      "effect": "Apply Speed- to target for 2 rounds."
+    },
+    {
+      "id": "nitro-leap",
+      "name": "Nitro Leap",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 35,
+      "effect": "Always strike first if this Axie is in Last Stand."
+    },
+    {
+      "id": "numbing-lecretion",
+      "name": "Numbing Lecretion",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 30,
+      "shield": 30,
+      "effect": "Disable target's melee cards when comboed with another card."
+    },
+    {
+      "id": "nut-crack",
+      "name": "Nut Crack",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 105,
+      "shield": 30,
+      "effect": "Deal 120% damage when comboed with another \"Nut Cracker\" card."
+    },
+    {
+      "id": "nut-throw",
+      "name": "Nut Throw",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 105,
+      "shield": 30,
+      "effect": "Deal 120% damage when comboed with another \"Nut Cracker\" card."
+    },
+    {
+      "id": "october-treat",
+      "name": "October Treat",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 0,
+      "shield": 110,
+      "effect": "Draw a card if this Axie's shield doesn't break this round."
+    },
+    {
+      "id": "overgrow-keratin",
+      "name": "Overgrow Keratin",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 30,
+      "effect": "Recover 20 shield per turn."
+    },
+    {
+      "id": "patient-hunter",
+      "name": "Patient Hunter",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 130,
+      "shield": 0,
+      "effect": "Target an Aquatic class enemy if this Axie's HP is below 50%."
+    },
+    {
+      "id": "peace-treaty",
+      "name": "Peace Treaty",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Attack- on target."
+    },
+    {
+      "id": "piercing-sound",
+      "name": "Piercing Sound",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "effect": "Destroy 1 of your opponent's energy."
+    },
+    {
+      "id": "poo-fling",
+      "name": "Poo Fling",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 30,
+      "shield": 100,
+      "effect": "Apply Stench to target until end of round."
+    },
+    {
+      "id": "prickly-trap",
+      "name": "Prickly Trap",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 20,
+      "effect": "Deal 120% damage if this Axie attacks last."
+    },
+    {
+      "id": "puffy-smack",
+      "name": "Puffy Smack",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Skip targets that are in Last Stand."
+    },
+    {
+      "id": "rampant-howl",
+      "name": "Rampant Howl",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Morale+ to your team for 2 rounds if this Axie attacks while in Last Stand."
+    },
+    {
+      "id": "refresh",
+      "name": "Refresh",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 0,
+      "shield": 50,
+      "effect": "Remove all debuffs from a teammate if it's directly in front (same row) of this Axie."
+    },
+    {
+      "id": "revenge-arrow",
+      "name": "Revenge Arrow",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 125,
+      "shield": 25,
+      "effect": "Deal 150% damage if this Axie is in Last Stand."
+    },
+    {
+      "id": "risky-feather",
+      "name": "Risky Feather",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 150,
+      "shield": 0,
+      "effect": "Apply 2 Attack- to this Axie."
+    },
+    {
+      "id": "scale-dart-aquatic",
+      "name": "Scale Dart (Aquatic)",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Draw a card if target is in Last Stand."
+    },
+    {
+      "id": "scale-dart-reptile",
+      "name": "Scale Dart (Reptile)",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 60,
+      "effect": "Generate 1 energy when attacking a buffed target."
+    },
+    {
+      "id": "scaly-lunge",
+      "name": "Scaly Lunge",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 110,
+      "shield": 50,
+      "effect": "Deal 120% damage when chained with another \"Lunge\" card."
+    },
+    {
+      "id": "scarab-curse",
+      "name": "Scarab Curse",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "effect": "Target cannot be healed for 2 rounds."
+    },
+    {
+      "id": "seed-bullet",
+      "name": "Seed Bullet",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 30,
+      "shield": 50,
+      "effect": "Target the fastest enemy."
+    },
+    {
+      "id": "self-rally",
+      "name": "Self Rally",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 0,
+      "shield": 40,
+      "effect": "Apply 2 Morale+ to this Axie for 2 rounds."
+    },
+    {
+      "id": "shell-jab",
+      "name": "Shell Jab",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 100,
+      "shield": 50,
+      "effect": "Deal 130% damage when attacking an idle target."
+    },
+    {
+      "id": "shelter",
+      "name": "Shelter",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 0,
+      "shield": 120,
+      "effect": "Disable critical strikes on this Axie during this round."
+    },
+    {
+      "id": "shipwreck",
+      "name": "Shipwreck",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 70,
+      "shield": 95,
+      "effect": "Apply Attack+ to this Axie if its shield breaks. Can only trigger once per round."
+    },
+    {
+      "id": "shroom-s-grace",
+      "name": "Shroom's Grace",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 0,
+      "shield": 40,
+      "effect": "Heal this Axie for 120 HP."
+    },
+    {
+      "id": "single-combat",
+      "name": "Single Combat",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 0,
+      "effect": "Guaranteed critical strike when comboed with at least 2 other cards."
+    },
+    {
+      "id": "sinister-strike",
+      "name": "Sinister Strike",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 130,
+      "shield": 20,
+      "effect": "Deal 200% damage on critical strikes."
+    },
+    {
+      "id": "slippery-shield",
+      "name": "Slippery Shield",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 10,
+      "shield": 145,
+      "effect": "Add 15% of this Axie's shield to adjacent teammates."
+    },
+    {
+      "id": "smart-shot",
+      "name": "Smart Shot",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 40,
+      "shield": 20,
+      "effect": "Skip the closest target if there are 2 or more enemies remaining."
+    },
+    {
+      "id": "sneaky-raid",
+      "name": "Sneaky Raid",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 20,
+      "shield": 30,
+      "effect": "Target the furthest enemy."
+    },
+    {
+      "id": "soothing-song",
+      "name": "Soothing Song",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 60,
+      "shield": 0,
+      "effect": "Ignore shield. Apply Sleep to target."
+    },
+    {
+      "id": "spicy-surprise",
+      "name": "Spicy Surprise",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Disable target's mouth cards next round."
+    },
+    {
+      "id": "spike-throw",
+      "name": "Spike Throw",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Target enemy with the lowest shield when comboed with 2 or more cards."
+    },
+    {
+      "id": "spinal-tap",
+      "name": "Spinal Tap",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 100,
+      "shield": 20,
+      "effect": "Prioritize idle target when comboed with at least 2 additional cards."
+    },
+    {
+      "id": "star-shuriken",
+      "name": "Star Shuriken",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 115,
+      "shield": 15,
+      "effect": "Target cannot enter Last Stand if this card brings its HP to zero."
+    },
+    {
+      "id": "sticky-goo",
+      "name": "Sticky Goo",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 40,
+      "shield": 60,
+      "effect": "Stun attacker if this Axie's shield breaks. Can only trigger once per round."
+    },
+    {
+      "id": "sugar-rush",
+      "name": "Sugar Rush",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 120,
+      "shield": 20,
+      "effect": "Deal 10% additional damage for each allied Bug Axie."
+    },
+    {
+      "id": "sunder-armor",
+      "name": "Sunder Armor",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Add 20% shield to this Axie for each debuff it possesses."
+    },
+    {
+      "id": "sunder-claw",
+      "name": "Sunder Claw",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 20,
+      "shield": 0,
+      "effect": "Randomly discard 1 card from your enemy's hand when comboed with another card."
+    },
+    {
+      "id": "surprise-invasion",
+      "name": "Surprise Invasion",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 60,
+      "effect": "Deal 130% damage if target is faster than this Axie."
+    },
+    {
+      "id": "swallow",
+      "name": "Swallow",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 90,
+      "shield": 30,
+      "effect": "Heal this Axie by the damage inflicted with this card."
+    },
+    {
+      "id": "sweet-party",
+      "name": "Sweet Party",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 2,
+      "attack": 0,
+      "shield": 40,
+      "effect": "Heal front teammate for 270 HP. If there are no front teammates, heal this Axie instead."
+    },
+    {
+      "id": "swift-escape",
+      "name": "Swift Escape",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 105,
+      "shield": 20,
+      "effect": "Apply Speed+ to this Axie for 2 rounds when attacked."
+    },
+    {
+      "id": "tail-slap",
+      "name": "Tail Slap",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 20,
+      "shield": 0,
+      "effect": "Gain 1 energy when comboed with another card."
+    },
+    {
+      "id": "terror-chomp",
+      "name": "Terror Chomp",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 100,
+      "shield": 35,
+      "effect": "Apply Fear to target for 2 turns when played in a chain."
+    },
+    {
+      "id": "third-glance",
+      "name": "Third Glance",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Randomly discard 1 card from your enemy's hand when comboed with another card."
+    },
+    {
+      "id": "tiny-catapult",
+      "name": "Tiny Catapult",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "effect": "Reflect 50% of ranged damage back at attacker."
+    },
+    {
+      "id": "tiny-swing",
+      "name": "Tiny Swing",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 85,
+      "shield": 40,
+      "effect": "Deal 150% damage after round 4."
+    },
+    {
+      "id": "triple-threat",
+      "name": "Triple Threat",
+      "class": "bird",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 40,
+      "shield": 10,
+      "effect": "Attack twice if this Axie has any debuffs."
+    },
+    {
+      "id": "turnip-rocket",
+      "name": "Turnip Rocket",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 60,
+      "shield": 80,
+      "effect": "Target a Bird if comboed with 2 or more cards."
+    },
+    {
+      "id": "twin-needle",
+      "name": "Twin Needle",
+      "class": "bug",
+      "classSource": "inferred",
+      "cost": 0,
+      "attack": 35,
+      "shield": 0,
+      "effect": "Attack twice when comboed with another card."
+    },
+    {
+      "id": "upstream-swim",
+      "name": "Upstream Swim",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "effect": "Apply Speed+ to this Axie for 2 rounds when comboed with another Aquatic class card."
+    },
+    {
+      "id": "vegan-diet",
+      "name": "Vegan Diet",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 75,
+      "shield": 75,
+      "effect": "Heal this Axie by the damage this card inflicts on a Plant target."
+    },
+    {
+      "id": "vegetal-bite",
+      "name": "Vegetal Bite",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 30,
+      "shield": 30,
+      "effect": "Steal 1 energy from your opponent when comboed with another card."
+    },
+    {
+      "id": "venom-spray",
+      "name": "Venom Spray",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 20,
+      "shield": 20,
+      "effect": "Apply 1 Poison to target."
+    },
+    {
+      "id": "vine-dagger",
+      "name": "Vine Dagger",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 0,
+      "attack": 20,
+      "shield": 30,
+      "effect": "Double shield from this card when comboed with a Plant card."
+    },
+    {
+      "id": "water-sphere",
+      "name": "Water Sphere",
+      "class": "aquatic",
+      "classSource": "inferred",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "effect": "Apply Chill to target for 2 rounds."
+    },
+    {
+      "id": "why-so-serious",
+      "name": "Why So Serious",
+      "class": "reptile",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 95,
+      "shield": 55,
+      "effect": "Heal this Axie by damage inflicted with this card to Aquatic targets."
+    },
+    {
+      "id": "wooden-stab",
+      "name": "Wooden Stab",
+      "class": "plant",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 105,
+      "shield": 40,
+      "effect": "Deal 120% damage if this Axie's shield breaks."
+    },
+    {
+      "id": "woodman-power",
+      "name": "Woodman Power",
+      "class": "beast",
+      "classSource": "gamewith",
+      "cost": 1,
+      "attack": 90,
+      "shield": 80,
+      "effect": "Add shield equal to the damage this card deals to Plant targets."
+    }
+  ]
+}
