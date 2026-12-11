@@ -1,7 +1,7 @@
 // Battle engine: pure, deterministic for a given seed + plans. The client only replays `log`.
 import { BUFFS, STATUSES, type Action, type Card, type CardClass, type Condition, type Effect, type Part, type StatusId, type TargetRule, type Trigger, type Who } from "./cards";
 import { createRng } from "./rng";
-import { RULES, classMultiplier, comboMultiplier, critterStats, maxHpOf, sameClassMultiplier, lastStandTicks } from "./rules";
+import { RULES, bodyFromCards, boardDistance, classMultiplier, comboMultiplier, critterStats, maxHpOf, sameClassMultiplier, lastStandTicks } from "./rules";
 import type { Battle, BattleEvent, CardInstance, Critter, Plan, TeamDef, TeamId, TeamState } from "./types";
 
 const PARTS: Part[] = ["horn", "mouth", "back", "tail"];
@@ -26,7 +26,8 @@ export function createBattle(teams: [TeamDef, TeamDef], cardList: Card[], seed: 
     seed, rng: createRng(seed), order: [], round: 0, critters: [], cards, nextUid: 1, winner: undefined, log: [],
     teams: [0, 1].map((id) => ({ id: id as TeamId, name: teams[id]!.name, energy: 0, deck: [], hand: [], discard: [] })) as unknown as [TeamState, TeamState],
   };
-  teams.forEach((def, t) => def.critters.forEach((cd, slot) => {
+  teams.forEach((def, t) => def.critters.forEach((given, slot) => {
+    const cd = bodyFromCards(given, (id) => mustCard(b, id).class); // body, eyes and ears follow the cards
     const partClasses = PARTS.map((p) => mustCard(b, cd.cards[p]).class);
     const stats = critterStats(cd, partClasses);
     const c: Critter = {
@@ -110,17 +111,7 @@ export function resolveRound(b: Battle, plans: [Plan, Plan]) {
   // 1. shields from all played cards
   for (const c of b.critters) {
     if (!c.alive || !c.played.length) continue;
-    let total = 0;
-    for (const inst of c.played) {
-      const card = mustCard(b, inst.cardId);
-      let s = card.shield * sameClassMultiplier(card.class, c.def.bodyClass);
-      const base = s;
-      for (const e of card.effects) {
-        if (e.on !== "play" || !conditionsHold(b, e.if, { self: c, card, inst, flags: {} })) continue;
-        for (const a of e.do) if (a.shield?.of === "card") s += base * (a.shield.pct ?? 0) * (a.shield.per === "selfDebuff" ? debuffCount(c) : 1);
-      }
-      total += Math.round(s);
-    }
+    const total = cardShield(b, c);
     c.shield = c.roundShield = total;
     if (total) emit(b, { t: "shield", critter: c.id, amount: total, total });
   }
@@ -144,10 +135,15 @@ export function resolveRound(b: Battle, plans: [Plan, Plan]) {
 function act(b: Battle, c: Critter, inst: CardInstance) {
   const card = mustCard(b, inst.cardId);
   emit(b, { t: "act", critter: c.id, card: card.id, uid: inst.uid });
-  if (c.lastStand) { tickLastStand(b, c, RULES.lastStandTickOnPlay); if (!c.alive) return; }
+  // Every card anyone plays costs each Critter in Last Stand 1 tick (the one it hits loses 2 in all, see damage()).
+  for (const x of b.critters) if (x.alive && x.lastStand) tickLastStand(b, x, RULES.lastStandTickOnPlay);
+  if (!c.alive) return;
+  // The locked target has fallen: this critter's remaining attack cards are wasted this round (no new target).
+  if (card.attack > 0 && card.range !== "support" && c.target && !critter(b, c.target).alive)
+    return void emit(b, { t: "miss", critter: c.id, target: c.target, reason: "noTarget" });
   // Fear/Stun: the whole card is missed (no attack, no card effects), unless it says it still works.
   if (!card.alwaysWorks) {
-    const why = consume(c, "fear") ? "fear" : consume(c, "stun") ? "stun" : null;
+    const why = consume(b, c, "fear") ? "fear" : consume(b, c, "stun") ? "stun" : null;
     if (why) return void emit(b, { t: "miss", critter: c.id, ...(c.target ? { target: c.target } : {}), reason: why });
   }
   runCard(b, c, inst, "play", { self: c, card, inst, flags: {} });
@@ -167,12 +163,100 @@ function act(b: Battle, c: Critter, inst: CardInstance) {
  * A new pick is made only when the locked target has fallen.
  */
 function lockedTarget(b: Battle, c: Critter, card: Card): Critter | undefined {
-  const locked = c.target ? critter(b, c.target) : undefined;
-  if (locked?.alive) return locked;
+  if (c.target) { const locked = critter(b, c.target); return locked.alive ? locked : undefined; }
   const rule = c.played.flatMap((p) => attackActions(b, c, mustCard(b, p.cardId), p)).find((a) => a.target)?.target;
   const target = chooseTarget(b, c, card, rule);
   c.target = target?.id;
+  if (target) emit(b, { t: "target", critter: c.id, target: target.id, reason: targetReason(b, c, target, rule), card: card.id });
   return target;
+}
+
+/** Why this target: Aroma, the card's rule, Stench on the closer one, or simply the closest. */
+function targetReason(b: Battle, c: Critter, target: Critter, rule?: TargetRule): string {
+  const closest = enemies(b, c).sort(closeness(c))[0];
+  if (has(target, "aroma")) return "aroma";
+  if (rule && target !== closest) return typeof rule === "object" ? rule.class : rule;
+  if (closest && target !== closest && has(closest, "stench")) return "stench";
+  return "closest";
+}
+
+/** Shield a critter gets at round start from its played cards (same-class bonus and "play" shield effects). */
+function cardShield(b: Battle, c: Critter): number {
+  let total = 0;
+  for (const inst of c.played) {
+    const card = mustCard(b, inst.cardId);
+    let s = card.shield * sameClassMultiplier(card.class, c.def.bodyClass);
+    const base = s;
+    for (const e of card.effects) {
+      if (e.on !== "play" || !conditionsHold(b, e.if, { self: c, card, inst, flags: {} })) continue;
+      for (const a of e.do) if (a.shield?.of === "card") s += base * (a.shield.pct ?? 0) * (a.shield.per === "selfDebuff" ? debuffCount(c) : 1);
+    }
+    total += Math.round(s);
+  }
+  return total;
+}
+
+/** Shield this critter would get if it played these hand cards (for the planning screen). Changes nothing. */
+export function previewShield(b: Battle, critterId: string, uids: number[]): number {
+  const c = critter(b, critterId);
+  const hand = b.teams[c.team].hand;
+  const saved = c.played;
+  c.played = uids.map((u) => hand.find((h) => h.uid === u)).filter((x): x is CardInstance => !!x);
+  try { return cardShield(b, c); } finally { c.played = saved; }
+}
+
+export type AttackPreview = {
+  cardId: string; uid: number;
+  /** Predicted target, or undefined for self-cast cards (support or 0 attack). */
+  target?: string;
+  /** Why the target is not simply the closest enemy: "aroma", "stench" or the card's target rule. */
+  reason?: string;
+  /** Damage of one strike without crit (shield not taken off), strikes, class edge (+1 / 0 / -1). */
+  damage: number; strikes: number; edge: number; ignoreShield: boolean;
+};
+
+/**
+ * What this critter's planned cards would do if played now (for the planning screen). Changes nothing.
+ * Same target lock and damage math as the real attack, without crit or random rolls.
+ * Enemy cards are not known yet, so rules that read them (e.g. "idle") are a guess.
+ */
+export function previewAttack(b: Battle, critterId: string, uids: number[]): AttackPreview[] {
+  const c = critter(b, critterId);
+  const hand = b.teams[c.team].hand;
+  const saved = c.played, savedTarget = c.target;
+  c.played = uids.map((u) => hand.find((h) => h.uid === u)).filter((x): x is CardInstance => !!x);
+  c.target = undefined;
+  try {
+    let locked: Critter | undefined, reason: string | undefined;
+    const out: AttackPreview[] = [];
+    for (const inst of c.played) {
+      const card = mustCard(b, inst.cardId);
+      const base = { cardId: card.id, uid: inst.uid, damage: 0, strikes: 0, edge: 0, ignoreShield: false };
+      if (card.attack === 0 || card.range === "support") { out.push(base); continue; }
+      if (!locked) {
+        const rule = c.played.flatMap((p) => attackActions(b, c, mustCard(b, p.cardId), p)).find((a) => a.target)?.target;
+        locked = chooseTarget(b, c, card, rule);
+        if (!locked) { out.push(base); continue; }
+        const closest = enemies(b, c).sort(closeness(c))[0];
+        if (has(locked, "aroma")) reason = "aroma";
+        else if (rule && locked !== closest) reason = typeof rule === "object" ? rule.class : rule;
+        else if (closest && locked !== closest && has(closest, "stench")) reason = "stench";
+      }
+      const mods = attackActions(b, c, card, inst, locked);
+      let dmg = card.attack * sameClassMultiplier(card.class, c.def.bodyClass) * classMultiplier(card.class, locked.def.bodyClass);
+      if (c.played.length >= 2) dmg *= comboMultiplier(c.stats.skill);
+      for (const a of mods) {
+        if (a.damage) dmg *= a.damage;
+        if (a.damagePerAlly) dmg *= 1 + a.damagePerAlly.value * teammates(b, c, true).filter((x) => x.def.bodyClass === a.damagePerAlly!.class).length;
+        if (a.bonusFromShield) dmg += cardShield(b, c) * a.bonusFromShield;
+      }
+      for (const v of passives(b, locked, "damageTaken")) dmg *= v as number;
+      const m = classMultiplier(card.class, locked.def.bodyClass);
+      out.push({ ...base, target: locked.id, reason, damage: Math.round(dmg), strikes: Math.max(1, ...mods.map((a) => a.strikes ?? 1)),
+        edge: m > 1 ? 1 : m < 1 ? -1 : 0, ignoreShield: mods.some((a) => a.ignoreShield) });
+    }
+    return out;
+  } finally { c.played = saved; c.target = savedTarget; }
 }
 
 /** Actions of this card's "attack" effects whose conditions hold. Without a target, only target rules are read. */
@@ -201,7 +285,8 @@ function strike(b: Battle, c: Critter, card: Card, inst: CardInstance, target: C
 
   let crit = false;
   if (!passives(b, target, "critImmune").length && !has(c, "jinx")) {
-    if (consume(c, "lethal") || mods.some((a) => a.guaranteedCrit)) crit = true;
+    // Lethal sits on the one being hit (Doom Brand puts it on the target): its next hit taken is a crit
+    if (consume(b, target, "lethal") || mods.some((a) => a.guaranteedCrit)) crit = true;
     else crit = b.rng() < moraleOf(c) / RULES.critMoraleDivisor + mods.reduce((s, a) => s + (a.critChance ?? 0), 0);
   }
   if (crit) dmg *= RULES.critMultiplier * mods.reduce((m, a) => m * (a.critDamage ?? 1), 1);
@@ -228,9 +313,12 @@ function strike(b: Battle, c: Critter, card: Card, inst: CardInstance, target: C
 function dealDamage(b: Battle, from: Critter, card: Card | undefined, to: Critter, dmg: number, ignoreShield: boolean, noLastStand: boolean,
   report: (hp: number, shield: number) => void) {
   let hpDmg = dmg, shieldDmg = 0;
-  const skip = ignoreShield || consume(to, "sleep"); // Stun only makes the stunned critter miss its next attack
+  // Stun: the next card hit on a stunned critter goes through its shield and uses up the Stun
+  // (one stack ends on whichever comes first: this hit, or the stunned critter's own missed card)
+  const stunned = card ? consume(b, to, "stun") : false;
+  const skip = ignoreShield || stunned || consume(b, to, "sleep");
   if (!skip && to.shield > 0) {
-    const fragile = card ? consume(to, "fragile") : false;
+    const fragile = card ? consume(b, to, "fragile") : false;
     const rate = fragile ? 2 : 1;
     const lost = Math.min(to.shield, dmg * rate);
     to.shield -= lost;
@@ -248,7 +336,8 @@ function dealDamage(b: Battle, from: Critter, card: Card | undefined, to: Critte
   hpDmg = Math.round(hpDmg);
   if (to.lastStand) {
     report(0, shieldDmg);
-    if (card) tickLastStand(b, to, RULES.lastStandTickOnHit);
+    // the play already took 1 tick; being the one hit makes it lastStandTickOnHit for this card
+    if (card) tickLastStand(b, to, Math.max(0, RULES.lastStandTickOnHit - RULES.lastStandTickOnPlay));
     return { hp: 0, shield: shieldDmg };
   }
   const before = to.hp;
@@ -430,7 +519,7 @@ function apply(b: Battle, ctx: Ctx, a: Action) {
     for (const c of who(b, ctx, a.heal.to)) heal(b, c, a.heal.amount * per);
   }
   if (a.lifesteal && ctx.dealt) heal(b, self, Math.round(ctx.dealt * a.lifesteal));
-  if (a.selfDamage) {
+  if (a.selfDamage && !self.lastStand) { // in Last Stand there is no HP left to lose (only ticks end it)
     const d = Math.round(self.maxHp * a.selfDamage.maxHpPct);
     const before = self.hp;
     self.hp -= d;
@@ -487,7 +576,8 @@ const debuffCount = (c: Critter) => debuffs(c).length;
 function addStatus(b: Battle, c: Critter, id: StatusId, stacks: number, rounds: number | null, locked?: boolean) {
   if (!c.alive) return;
   const s = c.statuses[id];
-  if (s) { s.stacks += stacks; if (rounds !== null) s.rounds = Math.max(s.rounds ?? 0, rounds); s.locked ||= locked; }
+  // stacks share one timer: a status that lasts until used (rounds null) stays that way, so its stacks are never cut short
+  if (s) { s.stacks += stacks; s.rounds = s.rounds === null || rounds === null ? null : Math.max(s.rounds, rounds); s.locked ||= locked; }
   else c.statuses[id] = { stacks, rounds, ...(locked ? { locked } : {}) };
   emit(b, { t: "status", critter: c.id, id, stacks: c.statuses[id]!.stacks });
 }
@@ -498,11 +588,13 @@ function removeStatus(b: Battle, c: Critter, id: StatusId) {
   emit(b, { t: "status", critter: c.id, id, stacks: 0, removed: true });
 }
 
-/** Uses one stack of a "next time" status. */
-function consume(c: Critter, id: StatusId): boolean {
+/** Uses one stack of a "next time" status (and tells the client, so its icon count drops right away). */
+function consume(b: Battle, c: Critter, id: StatusId): boolean {
   const s = c.statuses[id];
   if (!s || s.stacks <= 0) return false;
-  if (--s.stacks <= 0) delete c.statuses[id];
+  const left = --s.stacks;
+  if (left <= 0) delete c.statuses[id];
+  emit(b, { t: "status", critter: c.id, id, stacks: Math.max(0, left), used: true, ...(left <= 0 ? { removed: true } : {}) });
   return true;
 }
 
@@ -564,9 +656,9 @@ function frontline(b: Battle, c: Critter, includeSelf: boolean): Critter | undef
     .sort((x, y) => x.def.col - y.def.col || Math.abs(x.def.row - c.def.row) - Math.abs(y.def.row - c.def.row) || x.def.row - y.def.row)[0];
 }
 
-/** Closest = frontmost enemy column, then same lane, then the upper lane. */
+/** Closest = the shortest real distance on the board from the attacker (rules.ts boardDistance); ties go to the upper lane. */
 const closeness = (from: Critter) => (x: Critter, y: Critter) =>
-  x.def.col - y.def.col || Math.abs(x.def.row - from.def.row) - Math.abs(y.def.row - from.def.row) || x.def.row - y.def.row;
+  boardDistance(from.def, x.def) - boardDistance(from.def, y.def) || x.def.row - y.def.row || x.def.col - y.def.col;
 
 export function chooseTarget(b: Battle, from: Critter, card: Card, rule?: TargetRule): Critter | undefined {
   let pool = enemies(b, from).filter((e) => {

@@ -62,13 +62,15 @@ export type BattleEvent =
   | { t: "energy"; team: TeamId; delta: number; energy: number; reason: string }
   | { t: "shield"; critter: string; amount: number; total: number }
   | { t: "act"; critter: string; card: string; uid: number }
-  | { t: "miss"; critter: string; target?: string; reason: "fear" | "stun" }
+  | { t: "miss"; critter: string; target?: string; reason: "fear" | "stun" | "noTarget" }
+  // a critter picks its target for the round: reason = "closest", "aroma", "stench" or the card's target rule
+  | { t: "target"; critter: string; target: string; reason: string; card: string }
   | { t: "hit"; critter: string; target: string; card: string; damage: number; shieldDamage: number; crit: boolean; hp: number; shield: number }
   | { t: "heal"; critter: string; amount: number; hp: number }
   | { t: "selfDamage"; critter: string; amount: number; hp: number }
   | { t: "poison"; critter: string; amount: number; hp: number }
   | { t: "reflect"; critter: string; target: string; damage: number; hp: number }
-  | { t: "status"; critter: string; id: StatusId; stacks: number; removed?: boolean }
+  | { t: "status"; critter: string; id: StatusId; stacks: number; removed?: boolean; used?: boolean } // used = a stack was spent (Fear, Stun, Sleep...)
   | { t: "cleanse"; critter: string }
   | { t: "disable"; critter: string; what: string; round: number }
   | { t: "lastStand"; critter: string; ticks: number }

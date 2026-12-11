@@ -9,7 +9,7 @@ export type Path = (c: C) => void;
 
 export const rgba = (n: number, a = 1) => `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 
-export const LINE = 3.2;
+export const LINE = 2.8;
 
 /* ---------- paths (add to the current path) ---------- */
 
@@ -88,19 +88,19 @@ export function ink(c: C, path: Path, fill: number, o: InkOpts = {}) {
     c.beginPath(); path(c); c.clip();
     c.beginPath(); c.rect(-400, -400, 800, 800);
     c.translate(-2.2, -3.6); path(c);
-    c.fillStyle = rgba(shade(fill, -0.2), o.shadow ?? 0.55); c.fill("evenodd");
+    c.fillStyle = rgba(shade(fill, -0.22), o.shadow ?? 0.45); c.fill("evenodd");
     c.restore();
     c.save();
     c.beginPath(); path(c); c.clip();
     c.beginPath(); c.rect(-400, -400, 800, 800);
     c.translate(1.6, 2.4); path(c);
-    c.fillStyle = rgba(0xffffff, o.light ?? 0.32); c.fill("evenodd");
+    c.fillStyle = rgba(0xffffff, o.light ?? 0.2); c.fill("evenodd");
     c.restore();
   }
   if ((o.line ?? LINE) > 0) {
     c.beginPath(); path(c);
     c.lineWidth = o.line ?? LINE; c.lineJoin = "round"; c.lineCap = "round";
-    c.strokeStyle = rgba(o.lineCol ?? shade(fill, -0.55)); c.stroke();
+    c.strokeStyle = rgba(o.lineCol ?? shade(fill, -0.5)); c.stroke();
   }
   c.restore();
 }

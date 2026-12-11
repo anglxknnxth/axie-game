@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "sim": "tsx scripts/sim.ts",
-    "balance": "tsx scripts/balance.ts"
+    "balance": "tsx scripts/balance.ts",
+    "meta": "tsx scripts/meta.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

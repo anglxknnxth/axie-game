@@ -1,0 +1,830 @@
+[
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "bird",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "bird",
+      "name": "Feather Tufts"
+     },
+     "row": 1,
+     "col": 2,
+     "cards": {
+      "horn": "plumeLunge",
+      "mouth": "bugCatcher",
+      "back": "flurryPeck",
+      "tail": "chillGust"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "plant",
+     "eyes": {
+      "class": "plant",
+      "name": "Seed Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 0,
+     "col": 0,
+     "cards": {
+      "horn": "thornSnare",
+      "mouth": "sapBite",
+      "back": "morningDew",
+      "tail": "pepperPop"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 0,
+     "col": 2,
+     "cards": {
+      "horn": "twinFangSlash",
+      "mouth": "truceNote",
+      "back": "rocketPounce",
+      "tail": "grubBurst"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.84375,
+  "vsTop": 0.5909090909090909
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 0,
+     "col": 2,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "gulp",
+      "back": "finDart",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "plant",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "dawnCrow",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "rootMallet"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.78125,
+  "vsTop": 0.6363636363636364
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "pompomToss",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 0,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "rocketPounce",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.78125,
+  "vsTop": 0.5909090909090909
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 0,
+     "col": 2,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "plant",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "dawnCrow",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "rootMallet"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.765625,
+  "vsTop": 0.5681818181818182
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.78125,
+  "vsTop": 0.5227272727272727
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 0,
+     "col": 0,
+     "cards": {
+      "horn": "grubAmbush",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "sideSlap"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.84375,
+  "vsTop": 0.45454545454545453
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "lureHook",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.75,
+  "vsTop": 0.5454545454545454
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 2,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "doomBrand",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 0,
+     "col": 0,
+     "cards": {
+      "horn": "grubAmbush",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "sideSlap"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.875,
+  "vsTop": 0.4090909090909091
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shrillYip",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "lureHook",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.6875,
+  "vsTop": 0.5909090909090909
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 0,
+     "col": 2,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "plant",
+      "name": "Seed Eyes"
+     },
+     "ears": {
+      "class": "plant",
+      "name": "Leaf Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "plant",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "dawnCrow",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "rootMallet"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.71875,
+  "vsTop": 0.5454545454545454
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 0,
+     "col": 0,
+     "cards": {
+      "horn": "grubAmbush",
+      "mouth": "gulp",
+      "back": "sunkenWreck",
+      "tail": "onionTears"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 1,
+     "col": 0,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.734375,
+  "vsTop": 0.5
+ },
+ {
+  "t": {
+   "name": "T",
+   "critters": [
+    {
+     "name": "C0",
+     "bodyClass": "beast",
+     "eyes": {
+      "class": "beast",
+      "name": "Ember Eyes"
+     },
+     "ears": {
+      "class": "beast",
+      "name": "Pointy Ears"
+     },
+     "row": 1,
+     "col": 1,
+     "cards": {
+      "horn": "candyCharge",
+      "mouth": "shellCracker",
+      "back": "lumberjackSwing",
+      "tail": "moonsip"
+     }
+    },
+    {
+     "name": "C1",
+     "bodyClass": "aquatic",
+     "eyes": {
+      "class": "bird",
+      "name": "Bright Eyes"
+     },
+     "ears": {
+      "class": "aquatic",
+      "name": "Fin Ears"
+     },
+     "row": 2,
+     "col": 0,
+     "cards": {
+      "horn": "splinterStab",
+      "mouth": "lureHook",
+      "back": "sunkenWreck",
+      "tail": "salmonRun"
+     }
+    },
+    {
+     "name": "C2",
+     "bodyClass": "reptile",
+     "eyes": {
+      "class": "reptile",
+      "name": "Slit Eyes"
+     },
+     "ears": {
+      "class": "reptile",
+      "name": "Frill Ears"
+     },
+     "row": 0,
+     "col": 1,
+     "cards": {
+      "horn": "ambush",
+      "mouth": "grinBite",
+      "back": "slickGuard",
+      "tail": "nerveVenom"
+     }
+    }
+   ]
+  },
+  "vsRandom": 0.765625,
+  "vsTop": 0.09090909090909091
+ }
+]

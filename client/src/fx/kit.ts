@@ -5,11 +5,15 @@ import type { Card, Part, StatusId } from "@game/engine";
 import type { Arena } from "../arena";
 import { PART_CENTER } from "../critterArt";
 import type { Lighting } from "../lighting";
-import { play } from "../sfx";
+import { foley } from "../foley";
+import { panOf, play } from "../sfx";
 import { CLASS_COLOR, shade } from "../theme";
 import { txt } from "../ui";
 import { FX, type Fx, type Impact, type Move, type Shot, type Trail, type Windup } from "./cardFx";
 import { makeShapes } from "./shapes";
+
+/** Cards that never attack the enemy: support cards and 0-attack cards (the engine skips their hit). */
+export const selfCast = (card: Card) => card.range === "support" || card.attack === 0;
 
 export const PARTICLES = [
   "ring", "ringSoft", "glow", "dirt", "fire", "flame", "flare", "light", "magic", "magicStar", "burst", "muzzle", "scorch",
@@ -25,7 +29,7 @@ export function preloadFx(scene: Phaser.Scene) {
 /** Anything the kit can animate: a battle View or a preview dummy. */
 export type Actor = {
   root: Phaser.GameObjects.Container;
-  art: { root: Phaser.GameObjects.Container };
+  art: { root: Phaser.GameObjects.Container; imgs?: Phaser.GameObjects.Image[] };
   x: number;
   y: number;
   c: { team: number };
@@ -174,11 +178,10 @@ export class FxKit {
   anchor(a: Actor, part: Part): Pt {
     const f = this.facing(a);
     let [px, py] = PART_CENTER[part];
-    if (part === "tail") { px -= 40; py += 8; }
-    return { x: a.root.x + px * 0.85 * f, y: a.root.y + py * 0.85 };
+    return { x: a.root.x + px * 1.04 * f, y: a.root.y + py * 1.04 };
   }
   private mid(a: Actor): Pt { return { x: a.root.x, y: a.root.y - 6 }; }
-  private ground(a: Actor) { return a.root.y + 36; }
+  private ground(a: Actor) { return a.root.y + 48; }
 
   /** Camera ripple (rex shockwave pipeline, WebGL only). */
   shockwave(x: number, y: number, r = 220) {
@@ -219,10 +222,26 @@ export class FxKit {
   /** Windup, travel and impact for one hit. Returns true if the attacker left its spot (call home()). */
   async attack(a: Actor, d: Actor, card: Card, crit: boolean): Promise<boolean> {
     const fx = fxOf(card), col = fx.color;
+    const pa = panOf(a.root.x), pd = panOf(d.root.x);
+    foley.windup(fx.windup, pa);
+    // face the target: lean up or down toward its lane during the windup
+    const lean = Phaser.Math.Clamp((d.y - a.y) / 9, -11, 11) * this.facing(a);
+    if (lean) void this.tween({ targets: a.art.root, angle: lean, duration: 140, ease: "Sine.out" });
     if (fx.windup) await this.windup(fx.windup, a, d, col, card.part);
+    else if (lean) await this.wait(120);
+    if (lean) void this.tween({ targets: a.art.root, angle: 0, duration: 160, ease: "Sine.inOut" });
     let moved = false;
-    if (card.range === "ranged") await this.shoot(a, d, card.part, fx.shot ?? { tex: "p:glow", path: "arc", size: 0.4, tint: col, trail: "spark" }, col);
-    else { await this.move(fx.move ?? "leap", a, d, fx.trail, col); moved = true; }
+    if (card.range === "ranged") {
+      const shot = fx.shot ?? { tex: "p:glow", path: "arc", size: 0.4, tint: col, trail: "spark" };
+      const path = shot.path ?? "arc";
+      foley.flight(shot, pa, pd, this.t(shot.dur ?? (path === "float" ? 600 : path === "high" ? 460 : path === "ground" ? 420 : 360)));
+      await this.shoot(a, d, card.part, shot, col);
+    } else {
+      const m = fx.move ?? "leap";
+      foley.move(m, pa, pd, this.t(m === "charge" || m === "dash" ? 260 : m === "sneak" ? 400 : 340));
+      await this.move(m, a, d, fx.trail, col); moved = true;
+    }
+    for (const k of (fx.hit ?? ["burst"]).slice(0, 2)) foley.impact(k, pd, crit);
     const ctx: Ctx = { a, d, col, crit };
     for (const k of fx.hit ?? ["burst"]) this.impact(k, ctx);
     for (const k of fx.self ?? []) this.impact(k, { a: d, d: a, col, crit: false });
@@ -243,10 +262,15 @@ export class FxKit {
     void this.squash(a.art.root, 1.1, 0.88, 80);
   }
 
-  /** Support card: effect on the caster. */
+  /** Card that never hits (support, or 0 attack): it plays on the caster and nobody gets attacked. */
   async support(a: Actor, card: Card) {
     const fx = fxOf(card);
-    for (const k of fx.support?.self ?? ["sparkle"]) this.impact(k, { a, d: a, col: fx.color, crit: false });
+    // windups that stay on the caster (not the ones aimed at a target or that hide the caster)
+    const pa = panOf(a.root.x);
+    if (fx.windup && fx.windup !== "aim" && fx.windup !== "fade" && fx.windup !== "leafCover") { foley.windup(fx.windup, pa); await this.windup(fx.windup, a, a, fx.color, card.part); }
+    const self = fx.support?.self ?? ["sparkle", "buffRing"];
+    foley.impact(self[0]!, pa, false);
+    for (const k of self) this.impact(k, { a, d: a, col: fx.color, crit: false });
     if (fx.sfx) play(fx.sfx, 0.45);
     await this.wait(380);
   }
@@ -754,6 +778,10 @@ export class FxKit {
       default: {
         const up = id.endsWith("Up");
         const tint = up ? 0x5fe07a : 0xff5a5a;
+        // a colored ring on the floor that flares up (green = buff, red = debuff)
+        const ring = this.s.add.image(x.root.x, this.ground(x), this.tex("p:ringSoft")).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(0.12, 0.04).setDepth(829);
+        this.s.tweens.add({ targets: ring, scaleX: 0.55, scaleY: 0.18, alpha: 0, duration: this.t(560), ease: "Quad.out", onComplete: () => ring.destroy() });
+        this.glow(m.x, m.y, tint, 150, 1.4, 360);
         for (let i = 0; i < 3; i++) {
           const ch = this.s.add.image(m.x - 20 + i * 20, m.y + (up ? 10 : -40), this.tex("s:chevron")).setTint(tint).setFlipY(!up).setDepth(845).setAlpha(0);
           this.s.tweens.add({ targets: ch, alpha: 1, y: ch.y + (up ? -40 : 40), delay: this.t(i * 80), duration: this.t(360), yoyo: true, hold: this.t(80), onComplete: () => ch.destroy() });
@@ -772,5 +800,182 @@ export class FxKit {
       onUpdate: (tw) => { const v = tw.getValue() ?? 0; stars.forEach((s, i) => s.setPosition(cx + Math.cos(v + i * 2.1) * 30, cy + Math.sin(v + i * 2.1) * 8)); },
       onComplete: () => stars.forEach((s) => s.destroy()),
     });
+  }
+
+  /* ---------- battle event effects (never move the camera) ---------- */
+
+  /** Tint the critter's art for a moment (battle views only: needs art.imgs). */
+  private tintFor(x: Actor, color: number, ms: number) {
+    const imgs = x.art.imgs;
+    if (!imgs) return;
+    for (const i of imgs) if (i.active) i.setTint(color);
+    this.s.time.delayedCall(this.t(ms), () => { for (const i of imgs) if (i.active) i.clearTint(); });
+  }
+
+  /** Light ring flat on the floor under a critter that spreads out and fades. */
+  private floorRing(x: Actor, tint: number, to = 0.6, ms = 560, delay = 0) {
+    const r = this.s.add.image(x.root.x, this.ground(x), this.tex("p:ringSoft")).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(0.1, 0.035).setDepth(829).setAlpha(0);
+    this.s.tweens.add({ targets: r, scaleX: to, scaleY: to * 0.32, alpha: { from: 1, to: 0 }, delay: this.t(delay), duration: this.t(ms), ease: "Quad.out", onComplete: () => r.destroy() });
+  }
+
+  /**
+   * An energy gem in screen space (drawn over the HUD). With a destination it flies there in an arc with a sparkle trail;
+   * without one (energy destroyed) it cracks into shards where it is.
+   */
+  async gem(p: Pt, q: Pt | null, kind: "gain" | "lose") {
+    const col = kind === "gain" ? 0xffc533 : 0xff5a4a, D = 1650;
+    this.pop("p:glow", p.x, p.y, { from: 0.2, to: 0.9, tint: col, add: true, dur: 320, depth: D });
+    if (!q) {
+      this.pop("s:gem", p.x, p.y, { from: 1.3, to: 1.9, tint: col, dur: 280, depth: D + 1 });
+      this.burst("s:shard", p.x, p.y, { n: 12, tint: [col, 0xffffff], speed: [90, 230], rot: true, grav: 420, scale: [0.9, 0.3], life: 620, depth: D });
+      play("glass", 0.35);
+      await this.wait(300);
+      return;
+    }
+    const img = this.s.add.image(p.x, p.y, this.tex("s:gem")).setTint(col).setDepth(D + 1).setScale(0.4);
+    const trail = this.s.add.particles(0, 0, this.tex("p:twinkle"), {
+      follow: img, lifespan: this.t(380), frequency: 22, scale: { start: 0.35, end: 0 }, speed: 20, tint: [col, 0xffffff], blendMode: "ADD",
+    } as Phaser.Types.GameObjects.Particles.ParticleEmitterConfig).setDepth(D);
+    const midY = Math.min(p.y, q.y) - 110;
+    play("magic", 0.22, 1.5);
+    await new Promise<void>((r) => this.s.tweens.addCounter({
+      from: 0, to: 1, duration: this.t(560), ease: "Sine.inOut",
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        img.x = p.x + (q.x - p.x) * t;
+        img.y = (1 - t) * (1 - t) * p.y + 2 * (1 - t) * t * midY + t * t * q.y;
+        img.setScale(0.5 + Math.sin(t * Math.PI) * 0.8 + 0.4 * t).setAngle(t * 360);
+      },
+      onComplete: () => r(),
+    }));
+    img.destroy(); trail.stop(); this.s.time.delayedCall(500, () => trail.destroy());
+    this.pop("p:ringSoft", q.x, q.y, { from: 0.05, to: 0.4, tint: col, add: true, dur: 380, depth: D });
+    this.burst("p:twinkle", q.x, q.y, { n: 14, tint: [col, 0xffffff], add: true, speed: [60, 180], scale: [0.5, 0], life: 600, depth: D });
+    play(kind === "gain" ? "coins" : "debuff", 0.4);
+  }
+
+  /** Stunned, the card fizzles: it wobbles, goes grey and stars circle its head. */
+  dazed(x: Actor) {
+    this.orbit(x, "p:pentaStar", 0xffd84a);
+    this.tintFor(x, 0xd4d4e0, 700);
+    const art = x.art.root;
+    this.s.tweens.add({ targets: art, angle: { from: -9, to: 9 }, duration: this.t(120), yoyo: true, repeat: 2, ease: "Sine.inOut", onComplete: () => art.setAngle(0) });
+    this.burst("p:puff", x.root.x, x.root.y - 52, { n: 5, tint: 0xfff2b0, speed: [20, 60], scale: [0.25, 0.05], life: 500 });
+    play("zap", 0.25, 0.7);
+  }
+
+  /** Feared, the card fizzles: it flinches back, shivers and sweats under a dark wisp. */
+  scared(x: Actor) {
+    this.impact("darkWisp", { a: x, d: x, col: 0x6a4a9a, crit: false });
+    const art = x.art.root, back = -this.facing(x) * 14;
+    this.s.tweens.add({ targets: art, x: back, duration: this.t(120), ease: "Quad.out", onComplete: () =>
+      this.s.tweens.add({ targets: art, x: back + 4, duration: this.t(40), yoyo: true, repeat: 5, onComplete: () =>
+        this.s.tweens.add({ targets: art, x: 0, duration: this.t(220), ease: "Sine.inOut" }) }) });
+    void this.squash(art, 0.9, 1.08, 100);
+    this.tintFor(x, 0xdcd0f4, 600);
+    this.burst("s:drop", x.root.x + this.facing(x) * 18, x.root.y - 50, { n: 4, tint: 0x9fd8ff, angle: [200, 340], speed: [60, 130], grav: 520, rot: true, scale: [0.7, 0.4], life: 600 });
+    play("debuff", 0.25, 1.2);
+  }
+
+  /** Nothing left to hit: a "?" pops over its head and a little dust puff. */
+  fizzle(x: Actor) {
+    const hy = x.root.y - 72;
+    const q = txt(this.s, x.root.x, hy, "?", 34, "#ffffff", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 6 }).setOrigin(0.5).setDepth(845).setScale(0.2);
+    this.s.tweens.add({ targets: q, scale: 1, angle: { from: -20, to: 8 }, duration: this.t(220), ease: "Back.out", onComplete: () =>
+      this.s.tweens.add({ targets: q, y: hy - 24, alpha: 0, delay: this.t(300), duration: this.t(380), onComplete: () => q.destroy() }) });
+    this.burst("p:puff", x.root.x, this.ground(x) - 6, { n: 5, tint: 0xe0d6c0, speed: [20, 70], angle: [190, 350], scale: [0.3, 0.05], life: 500 });
+  }
+
+  /** Shield up: a blue bubble swells around the critter and glints. */
+  shieldUp(x: Actor) {
+    const m = this.mid(x);
+    const dome = this.s.add.image(m.x, m.y + 4, this.tex("p:ringSoft")).setTint(0x5ab8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.12).setDepth(844);
+    this.s.tweens.add({ targets: dome, scale: 0.62, alpha: 0, duration: this.t(520), ease: "Quad.out", onComplete: () => dome.destroy() });
+    const fill = this.s.add.image(m.x, m.y + 4, this.tex("p:glow")).setTint(0x7cc4ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.6).setAlpha(0).setDepth(843);
+    this.s.tweens.add({ targets: fill, alpha: 0.5, scale: 1.2, duration: this.t(160), yoyo: true, hold: this.t(120), onComplete: () => fill.destroy() });
+    this.burst("p:twinkle", m.x, m.y, { n: 8, tint: [0xbfe6ff, 0xffffff], add: true, speed: [40, 110], scale: [0.4, 0], life: 520, spread: 30 });
+  }
+
+  /** Healed: a green ring spreads on the floor, "+" signs float up and a soft glow. */
+  healed(x: Actor) {
+    this.floorRing(x, 0x7dff9a, 0.65, 620);
+    this.floorRing(x, 0xd8ffe0, 0.45, 520, 120);
+    for (let i = 0; i < 5; i++) {
+      const px = x.root.x + rnd(-38, 38), py = x.root.y + rnd(-10, 30);
+      const p = this.s.add.image(px, py, this.tex("s:plus")).setTint(i % 2 ? 0x7dff9a : 0xd8ffe0).setScale(0).setDepth(846);
+      this.s.tweens.add({ targets: p, scale: rnd(0.6, 1), duration: this.t(160), delay: this.t(i * 70), ease: "Back.out" });
+      this.s.tweens.add({ targets: p, y: py - rnd(50, 80), alpha: 0, delay: this.t(i * 70 + 160), duration: this.t(560), ease: "Sine.in", onComplete: () => p.destroy() });
+    }
+    this.tintFor(x, 0xd8ffe0, 220);
+  }
+
+  /** Lifesteal: a red-green orb drains from the one hit back into the attacker. */
+  async drain(from: Actor, to: Actor) {
+    const p = this.mid(from), q = this.mid(to);
+    this.burst("p:twinkle", p.x, p.y, { n: 6, tint: 0xff6b8a, add: true, speed: [30, 90], scale: [0.4, 0], life: 400 });
+    await this.fly("p:glow", p, q, { dur: 420, lift: 50, tint: 0xff7a9a, scale: 0.35, add: true });
+    this.burst("p:twinkle", q.x, q.y, { n: 10, tint: [0x7dff9a, 0xffffff], add: true, speed: [40, 120], scale: [0.45, 0], life: 500 });
+  }
+
+  /** Cleansed: a bright ring sweeps up the body and the debuff chips fly off. */
+  cleansed(x: Actor) {
+    const ring = this.s.add.image(x.root.x, this.ground(x), this.tex("p:ringSoft")).setTint(0xcff4ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.42, 0.13).setDepth(846);
+    this.s.tweens.add({ targets: ring, y: x.root.y - 70, alpha: 0, scaleX: 0.3, duration: this.t(520), ease: "Sine.out", onComplete: () => ring.destroy() });
+    const m = this.mid(x);
+    this.burst("p:twinkle", m.x, m.y, { n: 14, tint: [0xffffff, 0xbfefff], add: true, speed: [60, 170], scale: [0.5, 0], life: 600, spread: 20 });
+    this.burst("s:chip", m.x, m.y - 20, { n: 8, tint: [0x9b3cc9, 0xff5a5a, 0x6b6b6b], speed: [120, 260], angle: [200, 340], grav: 600, rot: true, scale: [1, 0.6], life: 650 });
+    this.glow(m.x, m.y, 0xcff4ff, 180, 1.8, 400);
+    play("magic", 0.3, 1.2);
+  }
+
+  /** A part (or melee/ranged attacks) locked for a while: a red padlock snaps shut on it. */
+  disabled(x: Actor, what: string) {
+    const isPart = what === "horn" || what === "mouth" || what === "back" || what === "tail";
+    const at = isPart ? this.anchor(x, what as Part) : this.mid(x);
+    const lock = this.s.add.image(at.x, at.y - 18, this.tex("s:lock")).setTint(0xff5a5a).setScale(0).setDepth(846);
+    this.s.tweens.add({ targets: lock, scale: 1.4, y: at.y, duration: this.t(200), ease: "Back.out", onComplete: () => {
+      this.pop("p:ringSoft", at.x, at.y, { from: 0.05, to: 0.3, tint: 0xff5a5a, add: true, dur: 300 });
+      this.s.tweens.add({ targets: lock, alpha: 0, scale: 0.8, delay: this.t(520), duration: this.t(300), onComplete: () => lock.destroy() });
+    } });
+    play("metal", 0.3, 1.4);
+  }
+
+  /** Poison ticks: purple bubbles rise and the body flickers sickly. */
+  poisonTick(x: Actor) {
+    const m = this.mid(x);
+    this.burst("dot", m.x, m.y + 10, { n: 7, tint: [0xa04de0, 0xc77dff, 0x7cd94a], speed: [20, 60], angle: [250, 290], grav: -160, scale: [0.6, 0.15], life: 620, spread: 26 });
+    this.tintFor(x, 0xd6a8ff, 160);
+  }
+
+  /** Hurt itself (recoil cards): a red puff and a wince. */
+  selfHurt(x: Actor) {
+    const m = this.mid(x);
+    this.burst("p:puff", m.x, m.y, { n: 6, tint: [0xff5a5a, 0xffb0a0], speed: [40, 110], scale: [0.3, 0.05], life: 460 });
+    void this.squash(x.art.root, 1.1, 0.88, 80);
+    this.tintFor(x, 0xff9a9a, 200);
+  }
+
+  /** Damage reflected: thorns fly from the one that was hit back into the attacker. */
+  async thorns(from: Actor, to: Actor) {
+    const p = this.mid(from), q = this.mid(to);
+    const ang = Phaser.Math.RadToDeg(Math.atan2(q.y - p.y, q.x - p.x));
+    const flights = [0, 1, 2].map((i) => {
+      const s = this.s.add.image(p.x, p.y + (i - 1) * 12, this.tex("s:spike")).setTint(0xe8d8a8).setAngle(ang).setDepth(840).setVisible(false);
+      return this.tween({ targets: s, x: q.x, y: q.y + (i - 1) * 6, delay: i * 50, duration: 220, ease: "Quad.in", onStart: () => s.setVisible(true) }).then(() => s.destroy());
+    });
+    play("slice", 0.3, 1.3);
+    await Promise.all(flights);
+    this.burst("s:shard", q.x, q.y, { n: 6, tint: 0xe8d8a8, speed: [60, 150], rot: true, scale: [0.7, 0.2], life: 400 });
+  }
+
+  /** A status wears off: a soft puff in its color. */
+  wearOff(x: Actor, good: boolean) {
+    const m = this.mid(x);
+    this.burst("p:smoke", m.x, m.y - 10, { n: 5, tint: good ? 0xc8ffd4 : 0xe0d0f0, alpha: [0.6, 0], scale: [0.15, 0.4], speed: [15, 45], grav: -40, life: 600 });
+  }
+
+  /** A small glint at a point (a status stack spent, a chip). */
+  glint(px: number, py: number, tint = 0xffffff) {
+    this.pop("p:twinkle", px, py, { from: 0.2, to: 0.7, tint, add: true, dur: 280, rot: 0, rotTo: 90 });
   }
 }

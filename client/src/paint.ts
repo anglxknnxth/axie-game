@@ -13,6 +13,7 @@ export type BakeOpts = {
   gloss?: number;   // specular strength (default 1)
   grain?: number;   // grain strength (default 1)
   shadow?: number;  // drop shadow alpha (default 0.22)
+  rim?: number;     // cool rim light strength (default 1)
   mirror?: boolean; // the sprite is shown flipped in x: light it from the other side
 };
 
@@ -109,7 +110,7 @@ export function bake(flat: HTMLCanvasElement, o: BakeOpts = {}): Baked {
       const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
       const shade = clamp(0.7 + 0.3 * (diff / L[2]), 0.66, 1.12);
       const ao = 0.92 + 0.08 * clamp(soft[i]! * 1.6);
-      const rim = Math.pow(1 - nz, 2) * Math.max(0, nx * Rim[0] + ny * Rim[1]) * 0.22;
+      const rim = Math.pow(1 - nz, 2) * Math.max(0, nx * Rim[0] + ny * Rim[1]) * 0.22 * (o.rim ?? 1);
       const spec = Math.pow(Math.max(0, nx * Hv[0] + ny * Hv[1] + nz * Hv[2]), 12) * gloss;
       const g = 1 + (rand() - 0.5) * grain;
       const k = shade * ao * g;

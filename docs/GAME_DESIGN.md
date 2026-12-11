@@ -125,7 +125,7 @@ dmg *= 2              on critical strike
 | Stench | Iiwasan ng targeting kung may ibang kakampi |
 | Chill | Hindi makakapasok sa Last Stand |
 | Fear | Mamimiss ang susunod na atake |
-| Stun | Mamimiss ang susunod na atake |
+| Stun | Mamimiss ang susunod na atake, at ang susunod na tama sa kanya ay lalampas sa shield (1 stack, kung alin ang mauna) |
 | Fragile | Doble ang damage sa shield sa susunod na tama |
 | Jinx | Hindi maka-crit |
 | Lethal | Ang susunod na tama ay guaranteed crit |

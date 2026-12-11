@@ -101,3 +101,24 @@ export function makeStatusIcons(scene: Phaser.Scene) {
     scene.textures.addCanvas(key, cv);
   }
 }
+
+/** One-line explanation of each status (hover info and battle log). */
+export const STATUS_HELP: Record<StatusId, string> = {
+  attackUp: "next attack +20% per stack",
+  attackDown: "next attack -20% per stack",
+  moraleUp: "+20% Morale per stack (crit and Last Stand)",
+  moraleDown: "-20% Morale per stack (crit and Last Stand)",
+  speedUp: "+20% Speed per stack (turn order)",
+  speedDown: "-20% Speed per stack (turn order)",
+  aroma: "every enemy attacks this Critter first",
+  stench: "enemies skip this Critter while they can",
+  chill: "cannot enter Last Stand",
+  fear: "misses its next card (1 per stack)",
+  stun: "misses its next card, or its next hit taken skips shield",
+  fragile: "next hit taken does double damage to shield",
+  jinx: "cannot land critical hits",
+  lethal: "next hit taken is a sure crit",
+  sleep: "next hit taken skips shield",
+  poison: "loses 2 HP per stack after every card played",
+  healBlock: "cannot be healed",
+};

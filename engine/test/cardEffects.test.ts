@@ -1,14 +1,15 @@
 // One test per card: set up the card's condition and check its effect happens.
 import { afterAll, describe, expect, it } from "vitest";
 import data from "../../data/cards.json";
-import { createBattle, critter, resolveRound, startRound } from "../src/battle";
+import testNames from "./testNames.json"; // test label -> card id, so renaming cards in data/cards.json never breaks tests
+import { createBattle, critter, resolveRound, previewAttack, previewShield, startRound } from "../src/battle";
 import type { Card, CardClass, Part } from "../src/cards";
-import { classMultiplier, comboMultiplier, sameClassMultiplier } from "../src/rules";
+import { RULES, classMultiplier, comboMultiplier, sameClassMultiplier } from "../src/rules";
 import type { Battle, BattleEvent, CritterDef, TeamDef } from "../src/types";
 
 const cards = data.cards as Card[];
 const card = (n: string) => {
-  const c = cards.find((x) => x.name === n);
+  const c = cards.find((x) => x.id === (testNames as Record<string, string>)[n]);
   if (!c) throw new Error(`no card ${n}`);
   return c;
 };
@@ -357,7 +358,8 @@ describe("aquatic cards", () => {
 });
 
 afterAll(() => {
-  const missing = cards.map((c) => c.name).filter((n) => !covered.has(n));
+  const coveredIds = new Set([...covered].map((n) => (testNames as Record<string, string>)[n]));
+  const missing = cards.map((c) => c.id).filter((id) => !coveredIds.has(id));
   if (missing.length) throw new Error(`cards without a test: ${missing.join(", ")}`);
 });
 
@@ -398,6 +400,15 @@ describe("Fear and Stun miss the whole card", () => {
     expect(a.events("selfDamage").length).toBe(0);
     expect(a.st("0-0", "stun")).toBe(0);
   });
+  it("a hit on a Stunned critter goes through its shield and uses up the Stun", () => {
+    const a = arena("bird"); a.c("1-0").statuses.stun = { stacks: 1, rounds: null };
+    a.c("1-0").shield = 500;
+    a.run({ "0-0": ["Crown Shot"] });
+    const h = a.events("hit").find((e) => e.target === "1-0")!;
+    expect(h.damage).toBeGreaterThan(0);
+    expect(h.shieldDamage ?? 0).toBe(0);
+    expect(a.st("1-0", "stun")).toBe(0);
+  });
   it("Fresh Bloom still works while Feared", () => {
     const a = arena("plant"); a.c("0-0").statuses.fear = { stacks: 1, rounds: null }; a.c("0-0").statuses.jinx = { stacks: 1, rounds: 3 };
     a.run({ "0-0": ["Fresh Bloom"] });
@@ -413,5 +424,91 @@ describe("Fear and Stun miss the whole card", () => {
     const a = arena("bird"); a.run({ "0-0": ["Everything Volley"] });
     const ev = a.b.log.map((e) => e.t);
     expect(ev.indexOf("hit")).toBeLessThan(ev.indexOf("selfDamage"));
+  });
+  it("Everything Volley does not knock out its own Critter while in Last Stand", () => {
+    const a = arena("bird"); const me = a.c("0-0"); me.hp = 0; me.lastStand = 3;
+    a.run({ "0-0": ["Everything Volley"] });
+    expect(a.events("hit").length).toBeGreaterThan(0);
+    expect(a.events("selfDamage").length).toBe(0);
+    expect(me.alive).toBe(true);
+    expect(me.lastStand).toBe(1); // its own card -1, round end -1
+  });
+});
+
+describe("locked target falls", () => {
+  it("the critter's remaining attack cards are wasted, no new target", () => {
+    const a = arena(); a.c("1-0").hp = 1;
+    a.run({ "0-0": ["Rabbit Knife", "Rabbit Knife"] });
+    expect(a.c("1-0").alive).toBe(false);
+    expect(a.events("hit").filter((h) => h.critter === "0-0")).toHaveLength(1);
+    expect(a.events("miss").some((m) => m.critter === "0-0" && m.reason === "noTarget")).toBe(true);
+  });
+});
+
+describe("shield preview", () => {
+  it("matches the shield the critter gets at round start", () => {
+    const a = arena("plant");
+    const uids = [a.give("0-0", "Vine Shiv"), a.give("0-0", "Fresh Bloom")];
+    const preview = previewShield(a.b, "0-0", uids);
+    expect(preview).toBeGreaterThan(0);
+    resolveRound(a.b, [{ "0-0": uids }, {}]);
+    expect(a.events("shield").find((e) => e.critter === "0-0")!.total).toBe(preview);
+  });
+});
+
+describe("last stand ticks", () => {
+  it("every card anyone plays costs 1 tick", () => {
+    const a = arena("plant", "beast");
+    Object.assign(a.c("1-0"), { hp: 0, lastStand: 5 });
+    a.run({ "0-0": ["Soothing Petal"] }); // support: plays, hits nobody
+    expect(a.c("1-0").lastStand).toBe(5 - 1 - RULES.lastStandTickOnRoundEnd);
+  });
+  it("a card that hits the Critter in Last Stand costs 2 ticks in all", () => {
+    const a = arena("beast", "plant");
+    Object.assign(a.c("1-0"), { hp: 0, lastStand: 5 });
+    a.run({ "0-0": ["Tusk Jab"] });
+    expect(a.hitsBy("Tusk Jab")[0]!.target).toBe("1-0");
+    expect(a.c("1-0").lastStand).toBe(5 - 2 - RULES.lastStandTickOnRoundEnd);
+  });
+});
+
+describe("used-up statuses", () => {
+  it("Lethal on a Critter makes the next hit it takes a crit, then it is gone", () => {
+    const a = arena("beast", "plant");
+    a.c("1-0").statuses.lethal = { stacks: 1, rounds: null };
+    a.run({ "0-0": ["Tusk Jab"] });
+    const h = a.hitsBy("Tusk Jab")[0]!;
+    expect(h.target).toBe("1-0");
+    expect(h.crit).toBe(true);
+    expect(a.st("1-0", "lethal")).toBe(0);
+  });
+  it("Fear for turns added on top of a timed Fear keeps all stacks past round end", () => {
+    const a = arena("bird", "plant");
+    a.c("1-0").statuses.fear = { stacks: 1, rounds: 1 }; // like Puff Pop's "until next round" Fear
+    a.run({ "0-0": ["Puff Pop"] }); // +1 Fear for 1 turn (lasts until used)
+    expect(a.hitsBy("Puff Pop")[0]!.target).toBe("1-0");
+    expect(a.st("1-0", "fear")).toBe(2);
+  });
+});
+
+describe("attack preview", () => {
+  it("predicts the same target and damage as a real non-crit hit", () => {
+    const a = arena("beast", "plant");
+    const uid = a.give("0-0", "Tusk Jab");
+    const [p] = previewAttack(a.b, "0-0", [uid]);
+    a.b.teams[0].hand = [];
+    a.run({ "0-0": ["Tusk Jab"] });
+    const h = a.hitsBy("Tusk Jab")[0]!;
+    expect(p!.target).toBe(h.target);
+    expect(p!.reason).toBeUndefined();
+    expect(p!.damage).toBe(h.damage + h.shieldDamage);
+    expect(p!.edge).toBe(classMultiplier("beast", "plant") > 1 ? 1 : classMultiplier("beast", "plant") < 1 ? -1 : 0);
+  });
+  it("names Aroma when it pulls the target away from the closest", () => {
+    const a = arena("beast", "plant");
+    a.c("1-2").statuses.aroma = { stacks: 1, rounds: 1 };
+    const [p] = previewAttack(a.b, "0-0", [a.give("0-0", "Tusk Jab")]);
+    expect(p!.target).toBe("1-2");
+    expect(p!.reason).toBe("aroma");
   });
 });

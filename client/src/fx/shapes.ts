@@ -157,6 +157,18 @@ const SHAPES: Record<string, [number, number, Draw]> = {
     g.fillCircle(16, 15, 11); g.fillStyle(0xffffff); g.fillCircle(19, 13, 3); g.fillCircle(25, 13, 3);
     g.fillStyle(0x000000); g.fillCircle(20, 13, 1.5); g.fillCircle(26, 13, 1.5);
   }],
+  // energy gem (tinted): a cut diamond with a bright facet
+  gem: [24, 30, (g) => {
+    g.fillStyle(0xd8d8d8); g.fillPoints([P(12, 0), P(24, 11), P(12, 30), P(0, 11)], true);
+    g.fillStyle(0xffffff); g.fillPoints([P(12, 0), P(18, 11), P(12, 30), P(6, 11)], true);
+    g.fillStyle(0xffffff, 0.9); g.fillTriangle(6, 11, 12, 2, 9, 11);
+  }],
+  plus: [20, 20, (g) => { g.fillStyle(0xffffff); g.fillRoundedRect(7, 0, 6, 20, 3); g.fillRoundedRect(0, 7, 20, 6, 3); }],
+  lock: [26, 32, (g) => {
+    g.lineStyle(4, 0xffffff); g.beginPath(); g.arc(13, 13, 8, Math.PI, 0); g.strokePath(); g.lineBetween(5, 13, 5, 16); g.lineBetween(21, 13, 21, 16);
+    g.fillStyle(0xffffff); g.fillRoundedRect(1, 14, 24, 17, 4);
+    g.fillStyle(0x9a9a9a); g.fillCircle(13, 21, 3); g.fillRect(12, 21, 2, 6);
+  }],
   chevron: [22, 18, (g) => { g.fillStyle(0xffffff); g.fillPoints([P(0, 18), P(11, 4), P(22, 18), P(22, 12), P(11, 0), P(0, 12)], true); }],
   teeth: [70, 16, (g) => {
     g.fillStyle(0xffffff); g.fillRect(0, 0, 70, 5);

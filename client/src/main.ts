@@ -2,7 +2,9 @@ import Phaser from "phaser";
 import ShockwavePipelinePlugin from "phaser3-rex-plugins/plugins/shockwavepipeline-plugin.js";
 import { BattleScene, type BattleInit } from "./battleScene";
 import { FxPreviewScene } from "./fx/preview";
-import { showMenu } from "./menu";
+import { randomNamedTeam, showMenu } from "./menu";
+import { cardSheen } from "./menuFx";
+import { sfx } from "./sfx";
 import "./styles.css";
 
 const menu = document.getElementById("menu")!;
@@ -25,6 +27,15 @@ const refit = () => setTimeout(() => game.scale.refresh(), 150);
 window.addEventListener("resize", refit);
 window.addEventListener("orientationchange", refit);
 
+// menu buttons: a soft tick on hover, a click on press
+menu.addEventListener("pointerover", (e) => {
+  const b = (e.target as HTMLElement).closest("button");
+  if (b && !b.contains(e.relatedTarget as Node | null)) sfx.hover();
+});
+menu.addEventListener("pointerdown", (e) => { if ((e.target as HTMLElement).closest("button")) sfx.click(); });
+
+cardSheen(menu);
+
 function toMenu() {
   game.scene.stop("battle");
   game.scene.stop("fxPreview");
@@ -36,7 +47,7 @@ function toMenu() {
     gameEl.hidden = false;
     document.body.classList.add("inBattle");
     game.scale.refresh(); // the canvas was sized while hidden
-    const init: BattleInit = { team, foe, difficulty, seed: Date.now() % 1_000_000, onExit: toMenu };
+    const init: BattleInit = { team, foe, difficulty, seed: Date.now() % 1_000_000, onExit: toMenu, newFoe: () => randomNamedTeam("AI", Date.now()) };
     game.scene.start("battle", init);
     requestAnimationFrame(() => game.scale.refresh());
     refit();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "../../data/cards.json";
+import testNames from "./testNames.json"; // test label -> card id
 import { createBattle, critter, resolveRound, startRound } from "../src/battle";
 import type { Card, CardClass, Part } from "../src/cards";
 import { randomPlan, randomTeam } from "../src/randomPlay";
@@ -8,7 +9,7 @@ import { RULES, critterStats, maxHpOf, lastStandTicks } from "../src/rules";
 import type { Battle, CritterDef, Plan, TeamDef } from "../src/types";
 
 const cards = data.cards as Card[];
-const byName = (n: string) => cards.find((c) => c.name === n)!;
+const byName = (n: string) => cards.find((c) => c.id === (testNames as Record<string, string>)[n])!;
 const plain = (cls: CardClass, part: Part) => cards.find((c) => c.class === cls && c.part === part)!.id;
 
 function pure(cls: CardClass, row: 0 | 1 | 2, col: 0 | 1 | 2, name = cls): CritterDef {
@@ -89,7 +90,7 @@ describe("damage", () => {
   it("applies same-class bonus and class advantage", () => {
     const { b, give } = setup(A, D);
     const card = byName("Tusk Jab"); // beast, no damage effect
-    resolveRound(b, [{ "0-0": [give("0-0", card.name)] }, {}]);
+    resolveRound(b, [{ "0-0": [give("0-0", "Tusk Jab")] }, {}]);
     expect(hits(b)[0]!.damage).toBe(Math.round(card.attack * 1.1 * 1.15));
   });
 

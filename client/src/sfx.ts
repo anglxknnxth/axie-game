@@ -5,7 +5,7 @@ let ctx: AudioContext | null = null;
 let muted = localStorage.getItem("critterra.muted") === "1";
 let musicOn = localStorage.getItem("critterra.music") !== "0";
 
-type Buses = { master: GainNode; sfx: GainNode; music: GainNode; amb: GainNode; duck: GainNode };
+type Buses = { master: GainNode; sfx: GainNode; music: GainNode; amb: GainNode; duck: GainNode; verb: GainNode };
 let bus: Buses | null = null;
 
 export const isMuted = () => muted;
@@ -37,9 +37,45 @@ function audio(): AudioContext {
     comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
     sfx.connect(master); music.connect(duck).connect(master); amb.connect(master);
     master.connect(comp).connect(ctx.destination);
-    bus = { master, sfx, music, amb, duck };
+    // a shared outdoor reverb (generated impulse): sounds get a short tail off the ruins
+    const verb = ctx.createGain(), conv = ctx.createConvolver(), wet = ctx.createGain();
+    conv.buffer = impulse(ctx, 1.7, 2.6);
+    wet.gain.value = 0.5;
+    verb.connect(conv).connect(wet).connect(master);
+    bus = { master, sfx, music, amb, duck, verb };
   }
   return ctx;
+}
+
+/** Stereo impulse response: decaying, slightly darkening noise with a few early reflections. */
+function impulse(a: AudioContext, seconds: number, decay: number) {
+  const n = Math.floor(a.sampleRate * seconds), buf = a.createBuffer(2, n, a.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, k = 0.35 + t * 0.55; // later = darker
+      lp = lp * k + (Math.random() * 2 - 1) * (1 - k);
+      d[i] = lp * Math.pow(1 - t, decay) * 2.2;
+    }
+    for (const ms of [11, 23, 37, 52]) { const i = Math.floor((ms + ch * 3) * a.sampleRate / 1000); if (i < n) d[i] = (d[i] ?? 0) + 0.5 * Math.exp(-ms / 40); }
+  }
+  return buf;
+}
+
+/** The audio context and buses (for foley.ts and music.ts); null while muted. */
+export function audioBus(evenMuted = false): { a: AudioContext; bus: Buses } | null {
+  const a = evenMuted ? audio() : ac();
+  if (a && a.state === "suspended") void a.resume();
+  return a && bus ? { a, bus } : null;
+}
+
+/** An output for one sound: pan (-1..1) into the sfx bus, with a reverb send (wet 0..1). */
+export function voice(a: AudioContext, pan = 0, wet = 0.15): AudioNode {
+  const g = a.createGain();
+  g.connect(out(a, pan));
+  if (wet > 0) { const s = a.createGain(); s.gain.value = wet; g.connect(s).connect(bus!.verb); }
+  return g;
 }
 
 function ac(): AudioContext | null {
@@ -127,7 +163,7 @@ export function play(name: Sample, vol = 0.5, rate = 1, pan = 0): boolean {
   s.buffer = b;
   s.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
   g.gain.value = vol;
-  s.connect(g).connect(out(a, pan));
+  s.connect(g).connect(voice(a, pan, 0.12));
   s.start();
   return true;
 }
@@ -152,8 +188,12 @@ const CLASS_LAYER: Record<string, [Sample, number, number]> = {
 
 export const sfx = {
   click: () => tone(660, 0.06, "square", 0.05),
+  hover: () => tone(1320, 0.03, "sine", 0.025),
+  step: (pan = 0) => { play("step", 0.22, 1.1, pan); },
+  land: (pan = 0) => { play("step", 0.4, 0.75, pan); tone(110, 0.14, "sine", 0.12, -60, pan); },
+  card: (pan = 0) => { play("draw", 0.3, 1.15, pan); },
   hit: (pan = 0, cls?: string) => {
-    if (!play("punch", 0.55, 1, pan)) { noise(0.12, 0.25); tone(180, 0.12, "triangle", 0.15, -80, pan); }
+    if (!play("punch", 0.42, 1, pan)) { noise(0.12, 0.25); tone(180, 0.12, "triangle", 0.15, -80, pan); }
     const l = cls ? CLASS_LAYER[cls] : undefined;
     if (l) play(l[0], l[1], l[2], pan);
   },
@@ -194,72 +234,5 @@ export function startAmbience() {
 }
 export function stopAmbience() { wind?.stop(); wind = null; }
 
-/* ---------- battle music: a light, bouncy loop (I - vi - IV - V), scheduled ahead ---------- */
-
-const MIDI = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
-const CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; // C, Am, F, G
-const BPM = 104;
-let musicTimer = 0;
-
-function note(a: AudioContext, dest: AudioNode, freq: number, t: number, dur: number, type: OscillatorType, vol: number, attack = 0.005) {
-  const o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  o.connect(g).connect(dest);
-  o.start(t); o.stop(t + dur + 0.05);
-}
-
-export function startMusic() {
-  const a = audio();
-  if (musicTimer) return;
-  const mix = a.createBiquadFilter(); mix.type = "lowpass"; mix.frequency.value = 5200;
-  mix.connect(bus!.music);
-  const shaker = noiseBuffer(a, 0.2);
-  const beat = 60 / BPM;
-  let step = 0, next = a.currentTime + 0.15;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-  const tick = () => {
-    while (next < a.currentTime + 0.35) {
-      const bar = Math.floor(step / 8) % CHORDS.length, eighth = step % 8, chord = CHORDS[bar]!;
-      const t = next;
-      if (eighth === 0) for (const n of chord) { note(a, mix, MIDI(n), t, beat * 3.8, "triangle", 0.035, 0.12); note(a, mix, MIDI(n) * 1.004, t, beat * 3.8, "sine", 0.03, 0.15); }
-      if (eighth === 0 || eighth === 4) note(a, mix, MIDI(chord[0]! - 24), t, beat * 0.9, "sine", 0.16);
-      if (eighth === 3 || eighth === 7) note(a, mix, MIDI(chord[0]! - 24 + 7), t, beat * 0.4, "sine", 0.08);
-      // plucky melody from the chord + pentatonic passing notes
-      if (rnd() < (eighth % 2 ? 0.45 : 0.8)) {
-        const pool = [...chord.map((n) => n + 12), 72 + [0, 2, 4, 7, 9][Math.floor(rnd() * 5)]!];
-        note(a, mix, MIDI(pool[Math.floor(rnd() * pool.length)]!), t, beat * 0.45, "square", 0.018);
-      }
-      // shaker on the off-beats
-      if (eighth % 2 === 1) {
-        const s = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain();
-        s.buffer = shaker; hp.type = "highpass"; hp.frequency.value = 6000;
-        g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-        s.connect(hp).connect(g).connect(mix); s.start(t); s.stop(t + 0.1);
-      }
-      step++; next += beat / 2;
-    }
-  };
-  musicTimer = window.setInterval(tick, 90);
-  tick();
-  const g = bus!.music.gain;
-  g.cancelScheduledValues(a.currentTime);
-  g.setValueAtTime(0, a.currentTime);
-  g.linearRampToValueAtTime(musicOn ? MUSIC_VOL : 0, a.currentTime + 2);
-  stopMix = () => { mix.disconnect(); };
-}
-let stopMix: () => void = () => undefined;
-
-export function stopMusic() {
-  if (!musicTimer || !ctx || !bus) return;
-  window.clearInterval(musicTimer);
-  musicTimer = 0;
-  const g = bus.music.gain, t = ctx.currentTime;
-  g.cancelScheduledValues(t);
-  g.setTargetAtTime(0, t, 0.25);
-  const done = stopMix;
-  setTimeout(() => { done(); if (bus && ctx) bus.music.gain.setValueAtTime(musicOn ? MUSIC_VOL : 0, ctx.currentTime); }, 1600);
-}
+/** Music bus level when music is on. */
+export const musicLevel = () => (musicOn ? MUSIC_VOL : 0);

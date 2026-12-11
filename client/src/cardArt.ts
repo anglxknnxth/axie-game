@@ -50,8 +50,8 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
 /** A critter whose parts all match the card's class; the card's own part keeps the card's part name. */
 function lookFor(card: Card): Look {
   const parts = {} as Look["parts"];
-  for (const p of ["horn", "mouth", "back", "tail"] as Part[]) parts[p] = { cls: card.class, name: p === card.part ? card.partName : `${card.name}${p}` };
-  return { body: card.class, eyes: card.class, ears: card.class, eyesName: card.name, earsName: card.partName, parts };
+  for (const p of ["horn", "mouth", "back", "tail"] as Part[]) parts[p] = { cls: card.class, name: p === card.part ? card.id : `${card.id}${p}` };
+  return { body: card.class, eyes: card.class, ears: card.class, eyesName: card.id, earsName: card.id, parts };
 }
 
 /** Motion effects behind/over the critter: slashes (melee), streaks (ranged), rings and sparkles (support). */

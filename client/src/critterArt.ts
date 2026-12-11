@@ -1,9 +1,12 @@
-// Original procedural critters: a round body plus 6 parts, each drawn in the style of its class.
-// Facing right. Body center at (0, 0), about 100 x 80.
+// Original procedural critters: a soft blob body, four legs, and a drawing for every named part (parts/).
+// Facing right, 3/4 view (both eyes on the front). Body center at (0, 0), about 116 x 86.
 import Phaser from "phaser";
 import type { CardClass, Part } from "@game/engine";
 import { alphaBox, bake, crop, type BakeOpts } from "./paint";
-import { makeCanvas, type Pen, type Pt } from "./pen";
+import { anchors, bodyColors, drawBody, drawCheeks, drawLegs } from "./parts/body";
+import { drawMood, EYE_SPOTS, type Mood } from "./parts/faces";
+import { drawEar, drawEye, drawPart } from "./parts/index";
+import { CanvasPen, makeCanvas, type Pen, type Pt } from "./pen";
 import { CLASS_COLOR, shade } from "./theme";
 
 export type Look = {
@@ -117,27 +120,73 @@ function drawMouth(g: G, cls: CardClass) {
 
 /* ---------- critter ---------- */
 
-export type PartName = "tail" | "feet" | "back" | "ears" | "body" | "horn" | "mouth" | "eyes";
-/** A positioned layer. (px, py) = its pivot in its own drawing coords (ear base, tail root...). */
-type Layer = { x: number; y: number; k: number; px: number; py: number; name: PartName; draw: (p: Pen) => void };
+export type PartName = "tail" | "feet" | "back" | "ears" | "ear2" | "body" | "horn" | "mouth" | "eyes" | Mood;
+export type { Mood };
+const MOODS: Mood[] = ["angry", "hurt", "happy", "sleepy"];
+const isMood = (n: PartName): n is Mood => (MOODS as string[]).includes(n);
+/** A layer: drawn in its own frame with the pivot at (0,0), placed at (x, y) on the body, rotated, scaled.
+ *  `post` runs on the painted layer only (source-atop: it can only touch what the layer drew), `over` after it. */
+type Draw = (c: CanvasRenderingContext2D) => void;
+type Layer = { x: number; y: number; rot: number; sx: number; k: number; name: PartName; draw: Draw; post?: Draw };
+
+/** Where each part sits on the default (round) body, for card art and the fallback shapes. Real critters use anchors(seed). */
+const AT = anchors("");
+/** Size of each part layer against the body: big enough to read, small enough to belong to the head and back. */
+const K = { tail: 1.0, back: 1.05, horn: 0.95, ears: 1.0, mouth: 0.95, eyes: 0.92 } as const;
+
+const rgbaOf = (n: number, a: number) => `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+/** One shared light and color: every part takes a little of the body's color, darkens toward its root (where it grows
+ *  out of the body) and, when it sits behind the body, a little more overall. Runs with source-atop. */
+function rooted(skin: number, root: [number, number], radius: number, depth = 0): Draw {
+  return (c) => {
+    c.fillStyle = rgbaOf(skin, 0.12); c.fillRect(-200, -200, 400, 400);
+    const g = c.createRadialGradient(root[0], root[1], 0, root[0], root[1], radius);
+    g.addColorStop(0, "rgba(25,12,40,0.42)"); g.addColorStop(0.55, "rgba(25,12,40,0.16)"); g.addColorStop(1, "rgba(25,12,40,0)");
+    c.fillStyle = g; c.fillRect(-200, -200, 400, 400);
+    if (depth) { c.fillStyle = `rgba(25,12,40,${depth})`; c.fillRect(-200, -200, 400, 400); }
+  };
+}
+/** A skin collar over the root of a part that grows out of the front of the body (horn): it reads as grown, not stuck on. */
+function collar(c: CanvasRenderingContext2D, skin: number, rx: number, ry: number) {
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, rgbaOf(skin, 1)); g.addColorStop(0.55, rgbaOf(skin, 0.92)); g.addColorStop(1, rgbaOf(skin, 0));
+  c.save(); c.translate(0, 2); c.scale(rx, ry); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill(); c.restore();
+}
+
+/** A named part, or the old class shape when the name has no drawing yet. */
+function partDraw(part: Part, cls: CardClass, name: string): (c: CanvasRenderingContext2D) => void {
+  return (c) => {
+    if (drawPart(c, part, name)) return;
+    const v = hash(name) % 3, pen = new CanvasPen(c);
+    c.save();
+    if (part === "tail") { c.translate(10, 0); drawTail(pen, cls, v); }
+    else if (part === "back") { c.translate(10, 6); drawBack(pen, cls, v); }
+    else if (part === "horn") { c.translate(-AT.horn[0], -AT.horn[1]); drawHorn(pen, cls, v); }
+    else { c.translate(-AT.mouth[0], -AT.mouth[1]); drawMouth(pen, cls); }
+    c.restore();
+  };
+}
 
 /** The critter as positioned layers (same for Phaser and canvas). */
 function layers(look: Look): Layer[] {
-  const v = (p: Part) => hash(look.parts[p].name) % 3;
-  const bodyColor = CLASS_COLOR[look.body];
-  const kEars = 0.85 + (hash(look.earsName ?? look.ears) % 3) * 0.15;
-  const kEyes = 0.88 + (hash(look.eyesName ?? look.eyes) % 3) * 0.12;
-  // scale k around the part's own center (px, py)
-  const around = (px: number, py: number, k: number) => ({ x: px * (1 - k), y: py * (1 - k), k });
+  const P = look.parts, seed = JSON.stringify(look), at = anchors(seed);
+  const skin = bodyColors(look.body, seed).main;
+  const L = (name: PartName, [x, y]: readonly [number, number], draw: Draw, rot = 0, sx = 1, k = 1, post?: Draw): Layer => ({ x, y, rot, sx, k, name, draw, post });
+  const horn = partDraw("horn", P.horn.cls, P.horn.name);
   return [
-    { x: -40, y: 8, k: 1, px: 0, py: 0, name: "tail", draw: (p) => drawTail(p, look.parts.tail.cls, v("tail")) },
-    { x: 0, y: 0, k: 1, px: 0, py: 34, name: "feet", draw: (p) => { p.fillStyle(shade(bodyColor, -0.35)); p.fillEllipse(-18, 36, 22, 12); p.fillEllipse(18, 36, 22, 12); } },
-    { x: -6, y: -30, k: 1, px: -4, py: 4, name: "back", draw: (p) => drawBack(p, look.parts.back.cls, v("back")) },
-    { ...around(-10, -32, kEars), px: -8, py: -28, name: "ears", draw: (p) => drawEars(p, look.ears) },
-    { x: 0, y: 0, k: 1, px: 0, py: 20, name: "body", draw: (p) => { fill(p, bodyColor, ellipse(0, 0, 50, 40)); p.fillStyle(shade(bodyColor, 0.35)); p.fillEllipse(8, 14, 54, 30); } },
-    { x: 0, y: 0, k: 1, px: 18, py: -34, name: "horn", draw: (p) => drawHorn(p, look.parts.horn.cls, v("horn")) },
-    { x: 0, y: 0, k: 1, px: 38, py: 10, name: "mouth", draw: (p) => { drawMouth(p, look.parts.mouth.cls); p.fillStyle(0xff7d9c, 0.45); p.fillEllipse(30, 8, 12, 7); } },
-    { ...around(26, -10, kEyes), px: 26, py: -10, name: "eyes", draw: (p) => drawEyes(p, look.eyes) },
+    L("tail", at.tail, partDraw("tail", P.tail.cls, P.tail.name), 0, 1, K.tail, rooted(skin, [0, 0], 22, 0.06)),
+    L("feet", [0, 0], (c) => drawLegs(c, look.body, seed)),
+    L("back", at.back, partDraw("back", P.back.cls, P.back.name), 0, 1, K.back, rooted(skin, [0, 2], 26, 0.05)),
+    L("ears", at.earL, (c) => drawEar(c, look.earsName, look.ears), -0.55, -1, K.ears, rooted(skin, [0, 2], 16, 0.12)),
+    L("ear2", at.earR, (c) => drawEar(c, look.earsName, look.ears), 0.45, 1, K.ears, rooted(skin, [0, 2], 14)),
+    L("body", [0, 0], (c) => drawBody(c, look.body, seed)),
+    L("horn", at.horn, (c) => { horn(c); collar(c, skin, 13, 5.5); }, 0, 1, K.horn, rooted(skin, [0, 0], 16)),
+    L("mouth", at.mouth, (c) => { c.save(); c.scale(1 / K.mouth, 1 / K.mouth); drawCheeks(c); c.restore(); partDraw("mouth", P.mouth.cls, P.mouth.name)(c); }, 0, 1, K.mouth),
+    L("eyes", at.eyes, (c) => {
+      for (const [x, y, k] of EYE_SPOTS) { c.save(); c.translate(x, y); c.scale(k, k * 1.04); drawEye(c, look.eyesName, look.eyes, skin); c.restore(); }
+    }, 0, 1, K.eyes),
+    // expressions: hidden layers over the eyes, shown by setMood()
+    ...MOODS.map((m) => L(m, at.eyes, (c) => drawMood(c, m, skin), 0, 1, K.eyes)),
   ];
 }
 
@@ -146,15 +195,33 @@ function layers(look: Look): Layer[] {
 type PaintedLayer = { lit: HTMLCanvasElement; normal: HTMLCanvasElement; ox: number; oy: number; w: number; h: number };
 const painted = new Map<string, PaintedLayer | null>();
 const BOX = { x0: -110, y0: -110, x1: 110, y1: 80 }; // drawing area of any layer, in its own coords
+// the drawings are already cel shaded: the bake only adds a gentle volume, so lines stay crisp
 const BAKE: Partial<Record<PartName, BakeOpts>> = {
-  eyes: { bevel: 3, depth: 0.5, gloss: 3, grain: 0, shadow: 0.15 },
-  mouth: { bevel: 3, depth: 0.5, gloss: 0.6, grain: 0.5, shadow: 0.1 },
-  feet: { bevel: 5, shadow: 0.15 },
-  horn: { bevel: 5, gloss: 1.4, shadow: 0.25 },
-  ears: { bevel: 7 },
-  body: { bevel: 24, depth: 0.85 },
-  back: { bevel: 10 },
-  tail: { bevel: 9 },
+  eyes: { bevel: 2, depth: 0.25, gloss: 1.5, grain: 0, shadow: 0.12 },
+  angry: { bevel: 2, depth: 0.25, grain: 0, shadow: 0 },
+  sleepy: { bevel: 2, depth: 0.25, grain: 0, shadow: 0 },
+  happy: { bevel: 1, depth: 0.1, grain: 0, shadow: 0 },
+  hurt: { bevel: 1, depth: 0.1, grain: 0, shadow: 0 },
+  mouth: { bevel: 2, depth: 0.25, gloss: 0.4, grain: 0, shadow: 0.08 },
+  feet: { bevel: 4, depth: 0.45, gloss: 0.3, shadow: 0.12, grain: 0.5 },
+  horn: { bevel: 4, depth: 0.45, gloss: 0.6, shadow: 0.24, grain: 0.5 },
+  ears: { bevel: 4, depth: 0.45, gloss: 0.3, shadow: 0.15, grain: 0.5 },
+  ear2: { bevel: 4, depth: 0.45, gloss: 0.3, shadow: 0.15, grain: 0.5 },
+  body: { bevel: 16, depth: 0.26, gloss: 0.2, grain: 0.6, rim: 0.25 },
+  back: { bevel: 5, depth: 0.45, gloss: 0.4, shadow: 0.2, grain: 0.5 },
+  tail: { bevel: 5, depth: 0.45, gloss: 0.4, shadow: 0.2, grain: 0.5 },
+};
+/** The body's material per class: wet aquatic and chitin bugs are glossy, fur and down are matte and grainy. */
+const MATERIAL: Partial<Record<CardClass, BakeOpts>> = {
+  aquatic: { gloss: 0.7, grain: 0.3 },
+  bug: { gloss: 0.9, grain: 0.25 },
+  beast: { gloss: 0.1, grain: 1.1 },
+  bird: { gloss: 0.12, grain: 1 },
+  plant: { gloss: 0.55, grain: 0.4 },
+  reptile: { gloss: 0.5, grain: 0.7 },
+  dawn: { gloss: 0.45, grain: 0.35 },
+  dusk: { gloss: 0.3, grain: 0.6 },
+  mech: { gloss: 1, grain: 0.15 },
 };
 
 const lookKey = (look: Look) => hash(JSON.stringify(look)).toString(36);
@@ -164,13 +231,15 @@ function paintLayer(look: Look, i: number, l: Layer, mirror: boolean, res: numbe
   const key = `${lookKey(look)}:${i}:${mirror ? 1 : 0}:${res}`;
   if (painted.has(key)) return painted.get(key)!;
   const w = BOX.x1 - BOX.x0, h = BOX.y1 - BOX.y0;
-  const { canvas, pen } = makeCanvas(w, h, -BOX.x0, -BOX.y0, 1, res);
-  l.draw(pen);
-  const box = alphaBox(canvas, Math.ceil(12 * res));
+  const { canvas, ctx } = makeCanvas(w, h, -BOX.x0, -BOX.y0, 1, res);
+  l.draw(ctx);
+  if (l.post) { ctx.save(); ctx.globalCompositeOperation = "source-atop"; l.post(ctx); ctx.restore(); }
+  const box = alphaBox(canvas, Math.ceil(10 * res));
   let out: PaintedLayer | null = null;
   if (box) {
-    const o = BAKE[l.name] ?? {};
-    const b = bake(crop(canvas, box), { ...o, bevel: (o.bevel ?? 9) * res, mirror });
+    const o = { ...(BAKE[l.name] ?? {}), ...(l.name === "body" ? MATERIAL[look.body] : {}) };
+    // a layer drawn mirrored (sx < 0) inside a mirrored critter is lit from the unmirrored side
+    const b = bake(crop(canvas, box), { ...o, bevel: (o.bevel ?? 5) * res, mirror: mirror !== l.sx < 0 });
     out = { lit: b.lit, normal: b.normal, ox: BOX.x0 + box.x / res, oy: BOX.y0 + box.y / res, w: box.w / res, h: box.h / res };
   }
   painted.set(key, out);
@@ -192,11 +261,14 @@ export function drawCritter(scene: Phaser.Scene, look: Look, facing: 1 | -1 = 1,
   layers(look).forEach((l, i) => {
     const p = paintLayer(look, i, l, facing < 0, res);
     if (!p) return;
-    const key = `crit:${lookKey(look)}:${i}:${facing}:${res}`;
+    const key = `crit2:${lookKey(look)}:${i}:${facing}:${res}`;
     if (!scene.textures.exists(key)) scene.textures.addCanvas(key, p.lit)?.setDataSource(p.normal);
-    const img = scene.add.image(l.x + l.px * l.k, l.y + l.py * l.k, key)
-      .setOrigin((l.px - p.ox) / p.w, (l.py - p.oy) / p.h)
-      .setScale(l.k / res);
+    const img = scene.add.image(l.x, l.y, key)
+      .setOrigin(-p.ox / p.w, -p.oy / p.h)
+      .setRotation(l.rot)
+      .setScale((l.k * l.sx) / res, l.k / res);
+    img.setData("sx", img.scaleX).setData("sy", img.scaleY);
+    if (isMood(l.name)) img.setVisible(false);
     parts[l.name] = img;
     imgs.push(img);
   });
@@ -207,57 +279,83 @@ export function drawCritter(scene: Phaser.Scene, look: Look, facing: 1 | -1 = 1,
   return { root, tail, body, parts, imgs };
 }
 
+function place(ctx: CanvasRenderingContext2D, base: DOMMatrix, l: Layer, cx: number, cy: number, scale: number, facing: 1 | -1) {
+  ctx.setTransform(base);
+  ctx.translate(cx, cy);
+  ctx.scale(scale * facing, scale);
+  ctx.translate(l.x, l.y);
+  ctx.rotate(l.rot);
+  ctx.scale(l.k * l.sx, l.k);
+}
+
 /** The painted critter on a 2D context (menu preview): body center at (cx, cy). */
-function paintPainted(ctx: CanvasRenderingContext2D, look: Look, cx: number, cy: number, scale: number, facing: 1 | -1, res: number) {
+function paintPainted(ctx: CanvasRenderingContext2D, look: Look, cx: number, cy: number, scale: number, facing: 1 | -1, res: number, closed = false) {
   const base = ctx.getTransform();
   layers(look).forEach((l, i) => {
+    if (isMood(l.name)) return;
+    if (closed && l.name === "eyes") { place(ctx, base, l, cx, cy, scale, facing); drawMood(ctx, "closed", 0); return; }
     const p = paintLayer(look, i, l, facing < 0, res);
     if (!p) return;
-    ctx.setTransform(base);
-    ctx.translate(cx, cy);
-    ctx.scale(scale * facing, scale);
-    ctx.translate(l.x, l.y);
-    ctx.scale(l.k, l.k);
+    place(ctx, base, l, cx, cy, scale, facing);
     ctx.drawImage(p.lit, p.ox, p.oy, p.w, p.h);
   });
   ctx.setTransform(base);
 }
 
-/** Paints the critter on a 2D context: body center at (cx, cy). */
-export function paintCritter(ctx: CanvasRenderingContext2D, pen: Pen, look: Look, cx: number, cy: number, scale = 1, facing: 1 | -1 = 1) {
+/** Paints the critter (flat vector, no bake) on a 2D context: body center at (cx, cy). */
+export function paintCritter(ctx: CanvasRenderingContext2D, _pen: Pen, look: Look, cx: number, cy: number, scale = 1, facing: 1 | -1 = 1) {
   const base = ctx.getTransform();
-  for (const l of layers(look)) {
-    ctx.setTransform(base);
-    ctx.translate(cx, cy);
-    ctx.scale(scale * facing, scale);
-    ctx.translate(l.x, l.y);
-    ctx.scale(l.k, l.k);
-    l.draw(pen);
-  }
+  for (const l of layers(look)) { if (isMood(l.name)) continue; place(ctx, base, l, cx, cy, scale, facing); l.draw(ctx); }
   ctx.setTransform(base);
 }
 
 /** The critter on a plain canvas (menu preview). */
 export function critterCanvas(look: Look, w: number, h: number, scale = 1, facing: 1 | -1 = 1): HTMLCanvasElement {
   const { canvas, ctx, dpr } = makeCanvas(w, h);
-  paintPainted(ctx, look, w / 2, h / 2 + 6 * scale, scale, facing, Math.min(3, Math.ceil(scale * dpr)));
+  // the critter reaches further up (horn, back) and back (tail) than down and forward: center that box
+  const cx = w / 2 + 12 * scale * facing, cy = h / 2 + 12 * scale, res = Math.min(3, Math.ceil(scale * dpr));
+  paintPainted(ctx, look, cx, cy, scale, facing, res);
+  blinking(canvas, () => { const c = makeCanvas(w, h); paintPainted(c.ctx, look, cx, cy, scale, facing, res, true); return c.canvas; });
   return canvas;
 }
 
-export const PART_CENTER: Record<Part, [number, number]> = { horn: [20, -46], mouth: [44, 10], back: [-4, -12], tail: [-24, -6] };
+/** Menu previews blink now and then (the closed-eye frame is painted on the first blink). Stops once the canvas leaves the page. */
+function blinking(canvas: HTMLCanvasElement, closedFrame: () => HTMLCanvasElement) {
+  let open: HTMLCanvasElement | null = null, closed: HTMLCanvasElement | null = null, shown = false, waits = 0;
+  const blit = (src: HTMLCanvasElement) => {
+    const c = canvas.getContext("2d")!;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(src, 0, 0); c.restore();
+  };
+  const next = () => window.setTimeout(blink, 1800 + Math.random() * 3600);
+  const blink = () => {
+    if (!canvas.isConnected) { if (!shown && ++waits < 12) next(); return; } // not on the page yet: wait a while; removed: stop
+    shown = true;
+    if (!open) { open = document.createElement("canvas"); open.width = canvas.width; open.height = canvas.height; open.getContext("2d")!.drawImage(canvas, 0, 0); }
+    closed ??= closedFrame();
+    blit(closed);
+    const twice = Math.random() < 0.25;
+    window.setTimeout(() => {
+      blit(open!);
+      if (twice) window.setTimeout(() => { blit(closed!); window.setTimeout(() => blit(open!), 90); }, 110);
+      next();
+    }, 110);
+  };
+  next();
+}
+
+/** Middle of each card part on the body (projectile origins, card art framing). */
+export const PART_CENTER: Record<Part, [number, number]> = { horn: [24, -60], mouth: [32, 6], back: [-18, -24], tail: [-60, 4] };
 
 /** One card-giving part on its own, centered and enlarged on a w x h canvas (card illustration). */
 export function partCanvas(part: Part, cls: CardClass, name: string, w: number, h: number, scale: number): HTMLCanvasElement {
-  const { canvas, ctx, pen } = makeCanvas(w, h);
+  const { canvas, ctx } = makeCanvas(w, h);
   const [cx, cy] = PART_CENTER[part];
+  const [ax, ay] = AT[part];
   ctx.translate(w / 2, h / 2);
   ctx.scale(scale, scale);
-  ctx.translate(-cx, -cy);
-  const v = hash(name) % 3;
-  if (part === "horn") drawHorn(pen, cls, v);
-  else if (part === "mouth") drawMouth(pen, cls);
-  else if (part === "back") drawBack(pen, cls, v);
-  else drawTail(pen, cls, v);
+  ctx.translate(ax - cx, ay - cy);
+  ctx.scale(K[part], K[part]);
+  partDraw(part, cls, name)(ctx);
   return canvas;
 }
 
@@ -281,6 +379,17 @@ export function drawClassIcon(p: Pen, cls: CardClass, r = 10) {
     case "bug": p.fillEllipse(0, 2 * k, 12 * k, 15 * k); p.fillCircle(0, -7 * k, 3.5 * k); p.lineStyle(1.5 * k, 0xffffff); p.lineBetween(-2 * k, -9 * k, -6 * k, -12 * k); p.lineBetween(2 * k, -9 * k, 6 * k, -12 * k); break;
     case "plant": p.fillPoints(ellipse(0, 0, 5 * k, 10 * k, 0.7)); break;
     case "reptile": p.fillPoints([P(0, -10 * k), P(8 * k, 0), P(0, 10 * k), P(-8 * k, 0)]); break;
+    // dawn = sun with rays, dusk = crescent moon, mech = gear
+    case "dawn": // gold sun: white is too faint on dawn's pale blue
+      p.fillStyle(0xf5a623, 1);
+      p.fillCircle(0, 0, 4.5 * k);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.fillPoints([P(c * 6 * k - s * 1.6 * k, s * 6 * k + c * 1.6 * k), P(c * 10 * k, s * 10 * k), P(c * 6 * k + s * 1.6 * k, s * 6 * k - c * 1.6 * k)]); }
+      break;
+    case "dusk": p.fillCircle(0, 0, 9 * k); p.fillStyle(CLASS_COLOR.dusk, 1); p.fillCircle(4.5 * k, -3 * k, 7.5 * k); break;
+    case "mech":
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.fillCircle(Math.cos(a) * 7.5 * k, Math.sin(a) * 7.5 * k, 2.2 * k); }
+      p.fillCircle(0, 0, 7 * k); p.fillStyle(CLASS_COLOR.mech, 1); p.fillCircle(0, 0, 2.6 * k); p.fillStyle(0xffffff, 1);
+      break;
     default: p.fillCircle(0, 0, 7 * k);
   }
 }
@@ -292,10 +401,12 @@ export function idle(scene: Phaser.Scene, art: CritterArt) {
     scene.tweens.add({ targets, ...props, duration: dur, yoyo: true, repeat: -1, ease: "Sine.inOut", delay: delay + lag });
   loop(art.body, { y: -4, scaleY: 1.03, scaleX: 0.985 }, 0);
   loop(art.tail, { angle: 12 }, 0, beat * 0.78);
-  const { ears, back, horn, eyes } = art.parts;
-  if (ears) loop(ears, { angle: -7 }, beat * 0.22);
-  if (back) loop(back, { angle: -3.5 }, beat * 0.3);
-  if (horn) loop(horn, { angle: 3 }, beat * 0.26);
+  const { ears, ear2, back, horn, eyes } = art.parts;
+  // angles are relative to each part's resting rotation
+  if (ears) loop(ears, { angle: ears.angle - 8 }, beat * 0.22);
+  if (ear2) loop(ear2, { angle: ear2.angle + 7 }, beat * 0.18);
+  if (back) loop(back, { angle: back.angle - 3.5 }, beat * 0.3);
+  if (horn) loop(horn, { angle: horn.angle + 3 }, beat * 0.26);
   if (eyes) {
     const sy = eyes.scaleY;
     const blink = () => {
@@ -306,4 +417,53 @@ export function idle(scene: Phaser.Scene, art: CritterArt) {
     };
     scene.time.delayedCall(600 + Math.random() * 2500, blink);
   }
+}
+
+/* ---------- expressions and follow-through ---------- */
+
+function showMood(art: CritterArt, m: Mood | "idle") {
+  for (const k of MOODS) art.parts[k]?.setVisible(k === m);
+  art.parts.eyes?.setVisible(m !== "hurt" && m !== "happy");
+}
+
+/** A face for a moment (ms), then back to the resting face; without ms it stays until the next call. */
+export function setMood(scene: Phaser.Scene, art: CritterArt, m: Mood | "idle", ms?: number) {
+  const id = ((art.root.getData("moodId") as number | undefined) ?? 0) + 1;
+  art.root.setData("moodId", id).setData("moodTemp", !!ms);
+  showMood(art, m);
+  if (!ms) { art.root.setData("baseMood", m); return; }
+  scene.time.delayedCall(ms, () => {
+    if (!art.root.active || art.root.getData("moodId") !== id) return;
+    art.root.setData("moodTemp", false);
+    showMood(art, (art.root.getData("baseMood") as Mood | "idle" | undefined) ?? "idle");
+  });
+}
+
+/** The resting face (e.g. sleepy while scared or asleep); a passing face is not cut short. */
+export function setBaseMood(art: CritterArt, m: Mood | "idle") {
+  if (art.root.getData("baseMood") === m) return;
+  art.root.setData("baseMood", m);
+  if (!art.root.getData("moodTemp")) showMood(art, m);
+}
+
+/** Springy follow-through: ears, tail, horn and back wobble back into shape after a hop or a hit. */
+export function jiggle(scene: Phaser.Scene, art: CritterArt, power = 1) {
+  const { ears, ear2, horn, back } = art.parts;
+  for (const [img, k] of [[ears, 0.78], [ear2, 0.8], [horn, 0.88], [back, 0.9], [art.tail, 0.82]] as const) {
+    if (!img?.active) continue;
+    const sx = img.getData("sx") as number, sy = img.getData("sy") as number;
+    for (const tw of scene.tweens.getTweensOf(img)) if ((tw.data as unknown as { key: string }[]).some((d) => d.key === "scaleY")) tw.stop();
+    const q = 1 - (1 - k) * power;
+    img.setScale(sx * (2 - q), sy * q);
+    scene.tweens.add({ targets: img, scaleX: sx, scaleY: sy, duration: 620, ease: "Elastic.out", easeParams: [1.1, 0.35] });
+  }
+}
+
+/** Little steps while moving: the legs shuffle and the body bobs (ms total). */
+export function walk(scene: Phaser.Scene, art: CritterArt, ms: number) {
+  const feet = art.parts.feet;
+  if (!feet?.active) return;
+  const x0 = feet.x, steps = Math.max(2, Math.round(ms / 120));
+  scene.tweens.add({ targets: feet, x: x0 + 3, duration: ms / steps / 2, yoyo: true, repeat: steps - 1, ease: "Sine.inOut", onComplete: () => feet.setX(x0) });
+  scene.tweens.add({ targets: feet, angle: 4, duration: ms / steps / 2, yoyo: true, repeat: steps - 1, ease: "Sine.inOut", onComplete: () => feet.setAngle(0) });
 }

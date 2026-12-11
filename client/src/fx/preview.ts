@@ -10,7 +10,7 @@ import { Lighting } from "../lighting";
 import { hiFx } from "../quality";
 import { loadSamples, sfx } from "../sfx";
 import { txt } from "../ui";
-import { FxKit, preloadFx, type Actor } from "./kit";
+import { FxKit, preloadFx, selfCast, type Actor } from "./kit";
 
 const cards = data.cards as Card[];
 const W = 1280, H = 720;
@@ -23,7 +23,7 @@ type Dummy = Actor & { c: { team: number } };
 function lookFor(cls: CardClass, main?: Card): Look {
   const parts = Object.fromEntries(PARTS.map((p) => {
     const k = main && main.part === p ? main : cards.find((x) => x.class === cls && x.part === p) ?? cards.find((x) => x.part === p)!;
-    return [p, { cls: k.class, name: k.partName }];
+    return [p, { cls: k.class, name: k.id }];
   })) as Look["parts"];
   return { body: cls, eyes: cls, ears: cls, parts };
 }
@@ -88,7 +88,7 @@ export class FxPreviewScene extends Phaser.Scene {
   private dummy(look: Look, team: number, x: number, y: number): Dummy {
     const f = team === 0 ? 1 : -1;
     const art = drawCritter(this, look, f as 1 | -1);
-    art.root.setScale(0.85 * f, 0.85);
+    art.root.setScale(1.04 * f, 1.04);
     art.root.setData("sx", art.root.scaleX).setData("sy", art.root.scaleY);
     this.light.apply(art.imgs);
     idle(this, art);
@@ -116,17 +116,23 @@ export class FxPreviewScene extends Phaser.Scene {
     this.busy = true;
     const card = this.card, a = this.a, d = this.d;
     await this.fx.squash(a.art.root, 1.1, 0.82, 110);
-    if (card.range === "support") {
+    if (selfCast(card)) {
       await this.fx.support(a, card);
       const heal = card.effects.flatMap((e) => e.do).find((x) => x.heal);
       if (heal?.heal?.to === "frontline" || card.effects.some((e) => e.do.some((x) => x.status?.to === "frontline"))) await this.fx.toss(a, this.ally, card);
       if (heal) this.number(heal.heal!.to === "frontline" ? this.ally : a, `+${heal.heal!.amount}`, "#5fe07a");
     } else {
-      const moved = await this.fx.attack(a, d, card, this.crit);
-      this.number(d, `-${card.attack}`, "#ff4d4d");
-      this.tweens.add({ targets: d.root, x: d.x + 16, duration: 80, yoyo: true });
-      if (this.crit) sfx.crit(); else sfx.hit();
-      if (moved) void this.fx.home(a);
+      // multi-hit cards (e.g. "Strikes 3 times") play one attack per strike, like the battle does
+      const strikes = Math.max(1, ...card.effects.flatMap((e) => e.do).map((x) => x.strikes ?? 1));
+      for (let i = 0; i < strikes; i++) {
+        const moved = await this.fx.attack(a, d, card, this.crit);
+        this.number(d, `-${card.attack}`, "#ff4d4d");
+        this.tweens.add({ targets: d.root, x: d.x + 16, duration: 80, yoyo: true });
+        if (this.crit) sfx.crit(); else sfx.hit();
+        // a melee attacker stays by the target between strikes and goes home after the last one
+        if (i < strikes - 1) await this.fx.wait(moved ? 420 : 260);
+        else if (moved) void this.fx.home(a);
+      }
     }
     await this.fx.wait(300);
     for (const act of card.effects.flatMap((e) => e.do)) {

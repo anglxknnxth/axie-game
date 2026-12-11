@@ -1,6 +1,46 @@
 // Every tunable number in one place (see docs/GAME_DESIGN.md). Tune here after playtesting.
-import type { CardClass } from "./cards";
+import type { CardClass, Part } from "./cards";
 import type { CritterDef, Stats } from "./types";
+
+/** Body class from the 4 cards: the class most of them share. A 2-2 split between a secret class's two parents
+ *  makes that secret class (Reptile + Aquatic = Dusk, Plant + Bird = Dawn, Beast + Bug = Mech). Any other tie goes
+ *  to the back card, then the tail, horn and mouth card. */
+export function mostCardClass(def: CritterDef, classOf: (cardId: string) => CardClass): CardClass {
+  const cls = (p: Part) => classOf(def.cards[p]);
+  const order: Part[] = ["back", "tail", "horn", "mouth"];
+  const count = new Map<CardClass, number>();
+  for (const p of order) count.set(cls(p), (count.get(cls(p)) ?? 0) + 1);
+  if (count.size === 2 && [...count.values()].every((n) => n === 2)) {
+    const pair = [...count.keys()];
+    const secret = (Object.keys(SECRET_PARENTS) as CardClass[]).find((s) => pair.every((k) => SECRET_PARENTS[s]!.includes(k)));
+    if (secret) return secret;
+  }
+  const most = Math.max(...count.values());
+  return order.map(cls).find((k) => count.get(k) === most)!;
+}
+
+/** The whole body follows the 4 cards: body class = `mostCardClass`, eyes = the mouth card's class,
+ *  ears = the horn card's class. */
+export function bodyFromCards(def: CritterDef, classOf: (cardId: string) => CardClass): CritterDef {
+  const cls = (p: Part) => classOf(def.cards[p]);
+  return { ...def, bodyClass: mostCardClass(def, classOf), eyes: { class: cls("mouth") }, ears: { class: cls("horn") } };
+}
+
+/**
+ * Where critters stand on the board (same numbers the client draws with): distance from the middle line
+ * = centerGap + col * colGap (+ midShift for the middle row, which stands a little further back); rows are rowGap apart.
+ * "Closest" targeting measures the real distance between two critters with this.
+ */
+export const BOARD = { centerGap: 110, colGap: 120, rowGap: 92, midShift: 34 };
+/** A critter's spot: x = distance from the middle line (always positive), y = down the board. */
+export function boardPos(row: number, col: number) {
+  return { x: BOARD.centerGap + col * BOARD.colGap + (row === 1 ? BOARD.midShift : 0), y: row * BOARD.rowGap };
+}
+/** Straight-line distance between an attacker and an enemy (they stand on opposite sides of the middle line). */
+export function boardDistance(a: { row: number; col: number }, b: { row: number; col: number }) {
+  const p = boardPos(a.row, a.col), q = boardPos(b.row, b.col);
+  return Math.hypot(p.x + q.x, p.y - q.y);
+}
 
 export const RULES = {
   startEnergy: 3,
@@ -20,8 +60,8 @@ export const RULES = {
   // Classic: enters Last Stand if the killing blow's overflow <= HP left before the blow x Morale / 100
   // ticks by Morale: 1, then 2 above 31, 3 at 52+, 4 at 62+, 5 at 71+
   lastStandTickSteps: [[71, 5], [62, 4], [52, 3], [32, 2]] as [number, number][],
-  lastStandTickOnPlay: 1,
-  lastStandTickOnHit: 2,
+  lastStandTickOnPlay: 1, // every card anyone plays, for each Critter in Last Stand
+  lastStandTickOnHit: 2, // total for a card that hits the Critter in Last Stand (play tick included)
   lastStandTickOnRoundEnd: 1,
   bloodMoonRound: 10,
   bloodMoonDamage: 50, // at the end of round 10 (Classic community guides)

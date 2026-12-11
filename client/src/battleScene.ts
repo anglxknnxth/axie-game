@@ -2,23 +2,30 @@
 // hand grouped per critter at the bottom, energy orb bottom-left, End Turn on the right.
 import Phaser from "phaser";
 import {
-  aiPlan, checkPlan, createBattle, isDisabled, resolveRound, sortByTurn, startRound, RULES,
+  aiPlan, boardPos, checkPlan, chooseTarget, createBattle, isDisabled, previewAttack, previewShield, resolveRound, sortByTurn, startRound, RULES,
   type Battle, type BattleEvent, type Card, type CardInstance, type Critter, type Difficulty, type Plan, type StatusId, type TeamDef,
 } from "@game/engine";
 import data from "../../data/cards.json";
 import { buildArena, type Arena } from "./arena";
 import { artKey, artUrl } from "./cardArt";
 import { CARD_H, CARD_W, cardBack, cardTexture, drawCard, miniCard } from "./cardView";
-import { drawCritter, idle, type CritterArt, type Look } from "./critterArt";
-import { FxKit, preloadFx } from "./fx/kit";
+import { drawCritter, idle, jiggle, setBaseMood, setMood, walk, type CritterArt, type Look } from "./critterArt";
+import { GROUND, legSpots } from "./parts/body";
+import { lookFromCards } from "./critterLook";
+import { FxKit, preloadFx, selfCast } from "./fx/kit";
 import { Lighting } from "./lighting";
 import { Post } from "./post";
 import { hiFx, hiFxPref, setHiFxPref } from "./quality";
+import { allCardsOn, setAllCards } from "./cheats";
 import { Stage } from "./stage";
-import { makeStatusIcons, statusKind } from "./statusIcons";
-import { isMusicOn, isMuted, loadSamples, panOf, sfx, startAmbience, startMusic, stopAmbience, stopMusic, toggleMusic, toggleMute } from "./sfx";
+import { makeStatusIcons, statusKind, STATUS_HELP } from "./statusIcons";
+import { PlanAid, reasonLabel } from "./planAid";
+import { BattleLog } from "./battleLog";
+import { isMusicOn, isMuted, loadSamples, panOf, sfx, startAmbience, stopAmbience, toggleMusic, toggleMute } from "./sfx";
+import { musicAccent, musicStinger, setHeartbeat, setMusicState, startMusic, stopMusic } from "./music";
 import { BATTLE, CLASS_COLOR, CLASS_LABEL, STATUS_LABEL, hex, shade } from "./theme";
 import { classBadge, txt } from "./ui";
+import { recordResult, tierOf } from "./rating";
 
 const cards = data.cards as Card[];
 const W = 1280, H = 720, PLAN_SECONDS = 45;
@@ -28,7 +35,7 @@ const ALLY = BATTLE.ally, FOE = BATTLE.foe;
 
 type CardTilt = { aim: (lx: number, ly: number) => void; destroy: () => void };
 
-export type BattleInit = { team: TeamDef; foe: TeamDef; difficulty: Difficulty; seed: number; onExit: () => void };
+export type BattleInit = { team: TeamDef; foe: TeamDef; difficulty: Difficulty; seed: number; onExit: () => void; newFoe: () => TeamDef };
 
 type View = {
   c: Critter;
@@ -42,8 +49,9 @@ type View = {
   chips: Phaser.GameObjects.Container;
   ls: Phaser.GameObjects.Text;
   aura: Phaser.GameObjects.Ellipse;
-  ring: Phaser.GameObjects.Ellipse;
+  ring: Phaser.GameObjects.Graphics; // selection ring under the feet (see paintRing)
   shadow: Phaser.GameObjects.Image;
+  feet: Phaser.GameObjects.Ellipse[]; // small contact shadows under each foot
   hpView: { main: number; ghost: number; num: number }; // what the HP plate shows right now (animated)
   nums: number; // damage numbers shown recently (stacking)
   numAt: number;
@@ -63,6 +71,7 @@ type Hud = {
   energyMax: Phaser.GameObjects.Text;
   timer: Phaser.GameObjects.Text;
   end: Phaser.GameObjects.Container;
+  clear: Phaser.GameObjects.Container;
   foe: Phaser.GameObjects.Text;
   info: Phaser.GameObjects.Text;
   infoBg: Phaser.GameObjects.Graphics;
@@ -85,12 +94,24 @@ export class BattleScene extends Phaser.Scene {
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private fx!: FxKit;
   private lastAct: { view: View; card: Card } | null = null; // for support cards that heal an ally
+  private lastHit: { a: View; d: View } | null = null; // last hit of the current card (lifesteal drains from it)
+  private toasts: Phaser.GameObjects.Container[] = []; // flash() pills on screen, newest last
+  private timerRing!: Phaser.GameObjects.Graphics;
+  private endGlow!: Phaser.GameObjects.Image;
+  private away: View | null = null; // melee attacker still standing by its target (goes home when its cards are done)
+  private queue: BattleEvent[] = []; // events being played back, and the index of the current one (for look-ahead)
+  private qi = 0;
+  private hovered: (() => void) | null = null; // clears the hand card hover in progress
   private stage!: Stage;
   private light!: Lighting;
   private post!: Post;
   private arena!: Arena;
   private orb!: { g: Phaser.GameObjects.Graphics; level: number; t: number };
   private energyShown = -1;
+  private aid!: PlanAid;
+  private log!: BattleLog;
+  private seen = new Set<number>(); // hand cards already shown (new ones fly in from the deck)
+  private loggedTo = 0; // battle log events already written to the log panel
 
   constructor() { super("battle"); }
 
@@ -108,14 +129,21 @@ export class BattleScene extends Phaser.Scene {
       g.lineTo(104, 640); g.closePath(); g.fillPath();
       g.fillStyle(0xffe2a0, 0.8); g.fillRect(20, top + 2, 84, 2);
     }
+    // End Turn glow: breathes while cards are picked, faster and red in the last 10 seconds
+    if (this.endGlow && this.orb) {
+      const k = this.orb.t, urgent = this.planning && this.timeLeft <= 10, picked = this.planning && Object.keys(this.plan).length > 0;
+      this.endGlow.setAlpha(urgent ? 0.45 + 0.35 * Math.sin(k * 9) : picked ? 0.3 + 0.2 * Math.sin(k * 3.5) : 0);
+    }
     for (const v of this.views.values()) {
       const lift = Math.max(0, -v.art.root.y);
       const k = 1 - Math.min(0.55, lift / 160);
       v.shadow.setDisplaySize(104 * k, 30 * k).setAlpha((v.c.alive ? 1 : 0.4) * (0.35 + 0.65 * k));
+      const grounded = v.c.alive ? Math.max(0, 1 - lift / 18) : 0; // the feet's own shadows go the moment it leaves the ground
+      for (const f of v.feet) f.setAlpha(0.3 * grounded * v.art.root.alpha).setX((f.getData("x") as number) + v.art.root.x);
     }
   }
 
-  init(d: BattleInit) { this.init0 = d; this.views.clear(); this.handObjs = []; this.plan = {}; }
+  init(d: BattleInit) { this.init0 = d; this.views.clear(); this.handObjs = []; this.plan = {}; this.seen = new Set(); }
 
   /** Personal card art (client/public/localArt), if present. */
   preload() {
@@ -151,31 +179,51 @@ export class BattleScene extends Phaser.Scene {
     this.arena = buildArena(this, spots, this.light.on, hiFx(this));
     this.b = createBattle([this.init0.team, this.init0.foe], cards, this.init0.seed);
     for (const c of this.b.critters) this.views.set(c.id, this.makeView(c));
+    this.loggedTo = 0;
+    this.input.dragDistanceThreshold = 12;
+    this.aid = new PlanAid(this, (id) => { const v = this.views.get(id)!; return { x: v.x, y: v.y }; });
+    this.log = new BattleLog(this, () => this.b);
     this.makeHud();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
-    this.startTurn();
+    void this.intro().then(() => this.startTurn());
+  }
+
+  /** Critters hop in from both sides to their spots, front column first; a click hurries it along. */
+  private async intro() {
+    const list = [...this.views.values()].sort((a, b) => a.c.def.col - b.c.def.col || a.c.def.row - b.c.def.row || a.c.team - b.c.team);
+    const hurry = () => { this.tweens.timeScale = 4; this.time.timeScale = 4; };
+    this.input.once("pointerdown", hurry);
+    for (const v of list) v.root.setX(v.x + (v.c.team === 0 ? -1 : 1) * 620).setAlpha(0);
+    await Promise.all(list.map((v, i) => new Promise<void>((done) => {
+      const delay = 200 + i * 140;
+      this.time.delayedCall(delay, () => { walk(this, v.art, 760); sfx.step(panOf(v.x)); });
+      this.tweens.add({ targets: v.root, alpha: 1, delay, duration: 160 });
+      this.tweens.add({ targets: v.art.root, y: -30, delay, duration: 190, ease: "Quad.out", yoyo: true, repeat: 1 });
+      this.tweens.add({ targets: v.root, x: v.x, delay, duration: 760, ease: "Sine.out", onComplete: () => {
+        void this.fx.squash(v.art.root, 1.16, 0.82, 90);
+        jiggle(this, v.art);
+        this.fx.burst("p:smoke", v.x, v.y + 40, { n: hiFx(this) ? 8 : 3, tint: 0xe8dcc0, scale: [0.16, 0.42], alpha: [0.55, 0], speed: [30, 90], angle: [190, 350], life: 600 });
+        sfx.land(panOf(v.x));
+        done();
+      } });
+    })));
+    this.input.off("pointerdown", hurry);
+    this.tweens.timeScale = 1; this.time.timeScale = 1;
   }
 
   /* ---------- arena ---------- */
 
   private spotXY(team: number, row: number, col: number) {
     const dir = team === 0 ? -1 : 1;
-    return { x: W / 2 + dir * (110 + col * 120 + (row === 1 ? 34 : 0)), y: 262 + row * 92 };
+    const p = boardPos(row, col); // same layout the engine measures "closest" with
+    return { x: W / 2 + dir * p.x, y: 262 + p.y };
   }
   private spot(c: Critter) { return this.spotXY(c.team, c.def.row, c.def.col); }
 
   private lookOf(c: Critter): Look {
-    const card = (id: string) => this.b.cards.get(id)!;
-    return {
-      body: c.def.bodyClass, eyes: c.def.eyes.class, ears: c.def.ears.class, eyesName: c.def.eyes.name, earsName: c.def.ears.name,
-      parts: {
-        horn: { cls: card(c.def.cards.horn).class, name: card(c.def.cards.horn).partName },
-        mouth: { cls: card(c.def.cards.mouth).class, name: card(c.def.cards.mouth).partName },
-        back: { cls: card(c.def.cards.back).class, name: card(c.def.cards.back).partName },
-        tail: { cls: card(c.def.cards.tail).class, name: card(c.def.cards.tail).partName },
-      },
-    };
+    return lookFromCards(c.def, (id) => this.b.cards.get(id)!);
   }
+
 
   /** Small critter portrait (for the order strip and hand groups). */
   private portrait(v: View, scale = 0.3) {
@@ -188,38 +236,45 @@ export class BattleScene extends Phaser.Scene {
   private makeView(c: Critter): View {
     const { x, y } = this.spot(c);
     const look = this.lookOf(c);
-    const ring = this.add.ellipse(0, 42, 112, 30, 0xffe27a, 0).setStrokeStyle(4, 0xffe27a, 0);
+    const ring = this.add.graphics({ x: 0, y: 49 }).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setData("state", "off");
+    this.tweens.add({ targets: ring, scaleX: 1.05, scaleY: 1.08, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" }); // gentle breathing
     const aura = this.add.ellipse(0, 0, 130, 110, 0xff3b3b, 0);
-    const shadow = this.add.image(0, 40, "softShadow").setDisplaySize(104, 30);
+    const shadow = this.add.image(0, 48, "softShadow").setDisplaySize(104, 28);
+    const face = c.team === 0 ? 1 : -1;
+    // a small contact shadow under each paw (positions from the critter's own anatomy)
+    const feet = legSpots(JSON.stringify(look)).map(([lx, far]) => {
+      const fx = (lx + 1.5) * 1.04 * face;
+      return this.add.ellipse(fx, (GROUND - (far ? 3 : 0)) * 1.04, far ? 14 : 16, far ? 3.6 : 4.4, 0x1a1020, 0.3).setData("x", fx);
+    });
     const art = drawCritter(this, look, c.team === 0 ? 1 : -1);
-    art.root.setScale(0.85 * (c.team === 0 ? 1 : -1), 0.85);
+    art.root.setScale(1.04 * (c.team === 0 ? 1 : -1), 1.04);
     art.root.setData("sx", art.root.scaleX).setData("sy", art.root.scaleY);
     this.light.apply(art.imgs);
     idle(this, art);
 
     // HP plate: class icon, HP number, bar
     const plate = this.add.graphics();
-    plate.fillStyle(0x1b2433, 0.55); plate.fillRoundedRect(-62, -86, 124, 24, 12);
-    const badge = classBadge(this, c.def.bodyClass, 10).setPosition(-50, -74);
-    const hpText = txt(this, -36, -74, "", 14, "#ffffff", { fontStyle: "bold", stroke: "#1b2433", strokeThickness: 4 }).setOrigin(0, 0.5);
+    plate.fillStyle(0x1b2433, 0.55); plate.fillRoundedRect(-62, -106, 124, 24, 12);
+    const badge = classBadge(this, c.def.bodyClass, 10).setPosition(-50, -94);
+    const hpText = txt(this, -36, -94, "", 14, "#ffffff", { fontStyle: "bold", stroke: "#1b2433", strokeThickness: 4 }).setOrigin(0, 0.5);
     const bar = this.add.graphics();
 
-    // shield badge (left of the body)
+    // shield badge (upper left, next to the HP plate)
     const sg = this.add.graphics();
     sg.fillStyle(0x1f4fa8); sg.fillPoints([{ x: -17, y: -16 }, { x: 17, y: -16 }, { x: 17, y: 2 }, { x: 0, y: 18 }, { x: -17, y: 2 }], true);
     sg.fillStyle(0x3d8bff); sg.fillPoints([{ x: -14, y: -13 }, { x: 14, y: -13 }, { x: 14, y: 1 }, { x: 0, y: 14 }, { x: -14, y: 1 }], true);
     const shieldText = txt(this, 0, -1, "", 13, "#ffffff", { fontStyle: "bold", stroke: "#1f4fa8", strokeThickness: 3 }).setOrigin(0.5);
-    const shieldBadge = this.add.container(c.team === 0 ? -46 : 46, 6, [sg, shieldText]).setVisible(false);
+    const shieldBadge = this.add.container(-80, -94, [sg, shieldText]).setVisible(false); // upper left, beside the HP plate
 
     const chips = this.add.container(c.team === 0 ? 50 : -50, -42);
-    const ls = txt(this, 0, -104, "", 13, "#ff5a5a", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 4 }).setOrigin(0.5);
-    const root = this.add.container(x, y, [ring, aura, shadow, art.root, plate, badge, hpText, bar, shieldBadge, chips, ls]);
+    const ls = txt(this, 0, -124, "", 13, "#ff5a5a", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 4 }).setOrigin(0.5);
+    const root = this.add.container(x, y, [aura, shadow, ...feet, ring, art.root, plate, badge, hpText, bar, shieldBadge, chips, ls]);
     root.setDepth(y);
     root.setSize(110, 120).setInteractive({ useHandCursor: false });
     root.on("pointerover", () => this.showInfo(c));
     root.on("pointerout", () => this.showInfo(null));
     const pct = Math.max(0, c.hp) / c.maxHp;
-    const v: View = { c, look, root, art, bar, hpText, shieldBadge, shieldText, chips, ls, aura, ring, shadow, hpView: { main: pct, ghost: pct, num: c.hp }, nums: 0, numAt: 0, x, y, hp: c.hp, shield: c.shield, statuses: {} };
+    const v: View = { c, look, root, art, bar, hpText, shieldBadge, shieldText, chips, ls, aura, ring, shadow, feet, hpView: { main: pct, ghost: pct, num: c.hp }, nums: 0, numAt: 0, x, y, hp: c.hp, shield: c.shield, statuses: {} };
     this.syncView(v);
     return v;
   }
@@ -259,7 +314,7 @@ export class BattleScene extends Phaser.Scene {
 
     // options menu (opens from the gear)
     const menuBg = this.add.graphics();
-    menuBg.fillStyle(0x1b2433, 0.92); menuBg.fillRoundedRect(-150, 0, 160, 274, 14);
+    menuBg.fillStyle(0x1b2433, 0.92); menuBg.fillRoundedRect(-150, 0, 160, 318, 14);
     const menu = this.add.container(1256, 74, [menuBg]).setDepth(950).setVisible(false);
     const opt = (i: number, label: string, fn: (t: Phaser.GameObjects.Text) => void) => menu.add(this.button(-70, 26 + i * 44, label, fn, 136, 36, true));
     opt(0, "Speed 1x", (b) => { this.speed = this.speed === 1 ? 2 : 1; b.setText(`Speed ${this.speed}x`); });
@@ -267,8 +322,32 @@ export class BattleScene extends Phaser.Scene {
     opt(3, "Full screen", () => this.scale.toggleFullscreen());
     opt(2, isMusicOn() ? "Music on" : "Music off", (b) => b.setText(toggleMusic() ? "Music on" : "Music off"));
     opt(4, `Effects: ${hiFxPref() ? "High" : "Low"}`, (b) => { setHiFxPref(!hiFxPref()); b.setText(`Effects: ${hiFxPref() ? "High" : "Low"}`); this.flash("Effects change from the next battle"); });
-    opt(5, "Quit", () => { if (this.scale.isFullscreen) this.scale.stopFullscreen(); this.init0.onExit(); });
-    gearBtn.on("pointerdown", () => { sfx.click(); menu.setVisible(!menu.visible); });
+    opt(5, `All cards: ${allCardsOn() ? "On" : "Off"}`, (b) => {
+      setAllCards(!allCardsOn());
+      b.setText(`All cards: ${allCardsOn() ? "On" : "Off"}`);
+      if (allCardsOn() && this.planning) { this.pullAllCards(); this.drawHand(); this.refreshPlanText(); }
+      this.flash(allCardsOn() ? "Cheat: all your cards are in your hand" : "Cheat off from the next round");
+    });
+    opt(6, "Quit", () => { if (this.scale.isFullscreen) this.scale.stopFullscreen(); this.init0.onExit(); });
+    gearBtn.on("pointerdown", () => {
+      sfx.click();
+      // the gear turns; the menu drops in (or fades out)
+      this.tweens.add({ targets: gear, angle: gear.angle + (menu.visible ? -90 : 90), duration: 260, ease: "Back.out" });
+      this.tweens.killTweensOf(menu);
+      if (menu.visible) this.tweens.add({ targets: menu, alpha: 0, y: 66, duration: 130, ease: "Quad.in", onComplete: () => menu.setVisible(false) });
+      else { menu.setVisible(true).setAlpha(0).setY(62); this.tweens.add({ targets: menu, alpha: 1, y: 74, duration: 200, ease: "Back.out" }); }
+    });
+    gearBtn.on("pointerover", () => this.tweens.add({ targets: gear, scale: 1.1, duration: 120 }));
+    gearBtn.on("pointerout", () => this.tweens.add({ targets: gear, scale: 1, duration: 120 }));
+    // battle log button (a scroll), under the gear
+    const scroll = this.add.graphics();
+    scroll.fillStyle(0x1b2433, 0.55); scroll.fillRoundedRect(-22, -20, 44, 40, 10);
+    scroll.fillStyle(0xf6e6c6); scroll.fillRoundedRect(-12, -13, 24, 26, 3);
+    scroll.fillStyle(0xc9a878); scroll.fillRoundedRect(-15, -15, 30, 6, 3); scroll.fillRoundedRect(-15, 9, 30, 6, 3);
+    scroll.lineStyle(2, 0x8a6a42); for (const y of [-4, 1, 6]) scroll.lineBetween(-7, y, 7, y);
+    const logBtn = this.add.container(1244, 100, [scroll]).setSize(44, 40).setDepth(901).setInteractive({ useHandCursor: true });
+    logBtn.on("pointerdown", () => { sfx.click(); logBtn.setAlpha(this.log.toggle() ? 1 : 0.85); });
+    logBtn.setAlpha(0.85);
 
     // energy orb (bottom left) + discard pile
     // glass orb with a sloshing liquid level (energy left / max)
@@ -291,22 +370,31 @@ export class BattleScene extends Phaser.Scene {
 
     // End Turn
     const end = this.endButton(1186, 522);
-    const timer = txt(this, 1186, 486, "", 14, "#ffffff", { fontStyle: "bold", stroke: "#1b2433", strokeThickness: 4 }).setOrigin(0.5).setDepth(901);
+    // planning timer: a ring that drains above End Turn (green → yellow → red)
+    this.timerRing = this.add.graphics().setDepth(900);
+    const timer = txt(this, 1186, 466, "", 14, "#ffffff", { fontStyle: "bold", stroke: "#1b2433", strokeThickness: 4 }).setOrigin(0.5).setDepth(901);
+    // Clear: unpick every selected card
+    const clear = this.button(1186, 584, "✕ Clear cards", () => this.clearPlan(), 150, 34, true).setDepth(901);
 
     // hover info (left, under the sign)
     const infoBg = this.add.graphics().setDepth(905);
-    const info = txt(this, 22, 124, "", 12.5, "#ffffff").setLineSpacing(3).setDepth(906);
-    this.hud = { round, order, deck, discard, energy, energyMax, timer, end, foe, info, infoBg, menu };
+    const info = txt(this, 22, 124, "", 12.5, "#ffffff", { wordWrap: { width: 330 } }).setLineSpacing(3).setDepth(906);
+    this.hud = { round, order, deck, discard, energy, energyMax, timer, end, clear, foe, info, infoBg, menu };
   }
 
   private endButton(x: number, y: number) {
     const w = 188, h = 54;
+    // soft glow behind it that breathes while you have cards picked (red and faster when time runs out; see update)
+    this.endGlow = this.add.image(x, y + 2, "p:glow").setTint(0xffd35a).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(w + 90, h + 70).setAlpha(0).setDepth(900);
     const bg = this.add.graphics();
     const paint = (hover: boolean) => {
       bg.clear();
-      bg.fillStyle(0x9a4a00); bg.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, 12);
-      bg.fillGradientStyle(hover ? 0xffd35a : 0xffc533, hover ? 0xffd35a : 0xffc533, 0xff9410, 0xff9410, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
-      bg.lineStyle(3, 0xffe9a0); bg.strokeRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 10);
+      const red = this.planning && this.timeLeft <= 10;
+      const [lip, top, bot, rim] = red ? [0x8a1a10, hover ? 0xff8a7a : 0xff6a5a, 0xd8281e, 0xffc8b8] : [0x9a4a00, hover ? 0xffd35a : 0xffc533, 0xff9410, 0xffe9a0];
+      bg.fillStyle(lip); bg.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, 12);
+      bg.fillGradientStyle(top, top, bot, bot, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+      bg.fillStyle(0xffffff, 0.22); bg.fillRoundedRect(-w / 2 + 6, -h / 2 + 4, w - 12, h / 2 - 6, 8); // glossy top
+      bg.lineStyle(3, rim); bg.strokeRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 10);
       // crossed swords
       bg.lineStyle(4, 0xffffff);
       bg.lineBetween(-w / 2 + 22, -10, -w / 2 + 44, 12); bg.lineBetween(-w / 2 + 44, -10, -w / 2 + 22, 12);
@@ -318,7 +406,29 @@ export class BattleScene extends Phaser.Scene {
     c.on("pointerdown", () => { sfx.click(); void this.endTurn(); });
     c.on("pointerover", () => paint(true));
     c.on("pointerout", () => paint(false));
+    c.setData("paint", paint);
+    this.pressable(c);
     return c;
+  }
+
+  /** HUD button feel: lifts a little on hover, squashes down on press and springs back. */
+  private pressable(c: Phaser.GameObjects.Container) {
+    c.on("pointerover", () => this.tweens.add({ targets: c, scale: 1.05, duration: 120, ease: "Quad.out" }));
+    c.on("pointerout", () => this.tweens.add({ targets: c, scale: 1, duration: 140, ease: "Quad.out" }));
+    c.on("pointerdown", () => this.tweens.add({ targets: c, scaleX: 0.92, scaleY: 0.86, duration: 60, yoyo: true, ease: "Quad.out" }));
+  }
+
+  /** Planning timer ring (empty outside planning). */
+  private drawTimer() {
+    const g = this.timerRing;
+    g.clear();
+    if (!this.planning) { this.hud.timer.setText(""); return; }
+    const cx = 1186, cy = 466, r = 17, f = Math.max(0, this.timeLeft / PLAN_SECONDS);
+    const col = this.timeLeft > 20 ? BATTLE.hp.high : this.timeLeft > 10 ? BATTLE.hp.mid : BATTLE.hp.low;
+    g.fillStyle(BATTLE.panel, 0.8); g.fillCircle(cx, cy, r + 5);
+    g.lineStyle(5, BATTLE.hp.track); g.strokeCircle(cx, cy, r);
+    if (f > 0) { g.lineStyle(5, col); g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2, false); g.strokePath(); }
+    this.hud.timer.setText(String(this.timeLeft)).setColor(this.timeLeft > 10 ? "#ffffff" : "#ffb0a0");
   }
 
   private button(x: number, y: number, label: string, onClick: (t: Phaser.GameObjects.Text) => void, w: number, h: number, small = false) {
@@ -341,19 +451,30 @@ export class BattleScene extends Phaser.Scene {
     c.on("pointerdown", () => { sfx.click(); onClick(t); });
     c.on("pointerover", () => paint(true));
     c.on("pointerout", () => paint(false));
+    this.pressable(c);
     return c;
   }
 
   private showInfo(c: Critter | null) {
     const { info, infoBg } = this.hud;
     infoBg.clear();
-    if (!c) { info.setText(""); return; }
-    const st = Object.entries(c.statuses).map(([k, s]) => `${STATUS_LABEL[k as StatusId]}${s!.stacks > 1 ? ` x${s!.stacks}` : ""}${s!.rounds !== null ? ` (${s!.rounds}r)` : ""}`).join(", ");
+    if (!c) { info.setText(""); this.aid.setHint(); return; }
+    if (!info.text) {
+      // fades and slides in when it opens (not when it just changes)
+      this.tweens.killTweensOf([info, infoBg]);
+      info.setAlpha(0).setX(14); infoBg.setAlpha(0).setX(-8);
+      this.tweens.add({ targets: info, alpha: 1, x: 22, duration: 150, ease: "Quad.out" });
+      this.tweens.add({ targets: infoBg, alpha: 1, x: 0, duration: 150, ease: "Quad.out" });
+    }
+    const st = Object.entries(c.statuses).map(([k, s]) => `• ${STATUS_LABEL[k as StatusId]}${s!.stacks > 1 ? ` x${s!.stacks}` : ""}${s!.rounds !== null ? ` (${s!.rounds} round${s!.rounds === 1 ? "" : "s"})` : ""}: ${STATUS_HELP[k as StatusId]}`).join("\n");
+    const lock = c.target ? this.b.critters.find((x) => x.id === c.target) : undefined;
+    if (this.planning && c.team === 1 && c.alive) { const t = chooseTarget(this.b, c, this.b.cards.get(c.def.cards.horn)!); this.aid.setHint(c.id, t?.id); }
     info.setText([
       `${c.def.name} · ${CLASS_LABEL[c.def.bodyClass]}${c.team === 1 ? " (AI)" : ""}`,
       `HP ${Math.max(0, c.hp)}/${c.maxHp}${c.shield > 0 ? `  Shield ${Math.round(c.shield)}` : ""}`,
       `Speed ${c.stats.speed}  Skill ${c.stats.skill}  Morale ${c.stats.morale}`,
-      st ? `Status: ${st}` : "",
+      lock && !this.planning ? `Target: ${lock.def.name}` : "",
+      st ? `Status:\n${st}` : "",
     ].filter(Boolean).join("\n"));
     infoBg.fillStyle(0x1b2433, 0.88); infoBg.fillRoundedRect(10, 116, info.width + 24, info.height + 16, 12);
   }
@@ -361,6 +482,7 @@ export class BattleScene extends Phaser.Scene {
   /** Turn-order strip: during planning a preview (your critters with cards + every enemy), during battle the real order. */
   private drawOrder(highlight?: string) {
     const o = this.hud.order;
+    for (const it of o.list) this.tweens.killTweensOf(it);
     o.removeAll(true);
     const list = this.planning
       ? sortByTurn(this.b, this.b.critters.filter((c) => c.alive))
@@ -382,6 +504,17 @@ export class BattleScene extends Phaser.Scene {
         o.add(m);
       });
       o.add([g, p, n]);
+      // in battle: the one acting bounces under a gold glow and a pointer; the ones done (or out) fade back
+      if (on) {
+        const glow = this.add.image(x + w / 2, cy, "p:glow").setTint(0xffd35a).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(w + 50, h + 40).setAlpha(0.7);
+        const tip = this.add.triangle(x + w / 2, cy - h / 2 - 12, 0, 0, 16, 0, 8, 10, 0xffe27a).setStrokeStyle(2, 0x7a4a06);
+        o.addAt(glow, 0); o.add(tip);
+        this.tweens.add({ targets: [g, p, n], y: "-=5", duration: 160, yoyo: true, ease: "Quad.out" });
+        this.tweens.add({ targets: tip, y: "-=5", duration: 340, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+        this.tweens.add({ targets: glow, alpha: 0.35, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      } else if (!this.planning && (this.used.get(c.id) ?? 0) >= c.played.length) {
+        for (const it of [g, p, n]) (it as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0.45);
+      }
       x += w + 10;
     });
     if (!list.length) o.add(txt(this, 420, 52, this.planning ? "Pick cards to see the turn order" : "", 14, "#ffffff", { fontStyle: "bold" }).setOrigin(0, 0.5));
@@ -399,6 +532,9 @@ export class BattleScene extends Phaser.Scene {
 
   private startTurn() {
     startRound(this.b);
+    if (allCardsOn()) this.pullAllCards();
+    for (const e of this.b.log.slice(this.loggedTo)) this.log.add(e);
+    this.loggedTo = this.b.log.length;
     this.plan = {};
     this.planning = true;
     this.timeLeft = PLAN_SECONDS;
@@ -406,14 +542,29 @@ export class BattleScene extends Phaser.Scene {
     this.foePlan = aiPlan(this.b, 1, this.init0.difficulty, this.init0.seed + this.b.round * 101);
     this.hud.round.setText(`Round ${this.b.round}`);
     this.hud.end.setAlpha(1);
+    this.paintEnd();
+    this.drawTimer();
     this.banner(`Round ${this.b.round}`);
-    this.drawHand();
+    if (this.b.round > 1) { this.fx.burst("p:twinkle", 62, 598, { n: hiFx(this) ? 16 : 6, tint: [0xffe08a, 0xffffff], add: true, speed: [60, 170], scale: [0.5, 0], life: 650, depth: 905 }); sfx.energy(); }
+    setMusicState({ fight: false });
+    this.drawHand(true);
+  }
+
+  /** Cheat: your whole deck and discard pile go into your hand. */
+  private pullAllCards() {
+    const t = this.b.teams[0];
+    t.hand.push(...t.deck.splice(0), ...t.discard.splice(0));
   }
 
   private tick() {
     if (!this.planning) return;
     this.timeLeft--;
-    this.hud.timer.setText(`${this.timeLeft}s`);
+    this.drawTimer();
+    if (this.timeLeft <= 10) this.paintEnd(); // End Turn turns red
+    if (this.timeLeft <= 10 && this.timeLeft > 0) {
+      this.tweens.add({ targets: this.hud.timer, scale: 1.45, duration: 90, yoyo: true, ease: "Quad.out" });
+      if (this.timeLeft <= 5) sfx.click();
+    }
     if (this.timeLeft <= 0) void this.endTurn();
   }
 
@@ -427,13 +578,17 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Hand grouped per critter (in turn order), each group labeled with the critter and its turn number. */
-  private drawHand() {
+  private drawHand(deal = false) {
     for (const o of this.handObjs) o.destroy();
     this.handObjs = [];
-    for (const id of this.views.keys()) this.highlight(id, false);
+    this.hovered?.(); this.aid.showDamage();
+    // re-check hover every frame, so a rebuilt card under a still pointer (after a click) gets its hover back
+    this.input.setPollAlways();
+    for (const id of this.views.keys()) this.highlight(id, false); // keeps the ring on critters that have picked cards
     const t = this.b.teams[0];
     const allies = this.b.critters.filter((c) => c.team === 0);
     const order = sortByTurn(this.b, this.b.critters.filter((c) => c.alive)).map((c) => c.id);
+    const selected = new Set(Object.values(this.plan).flat());
     const groups = allies.map((c) => ({ c, hand: t.hand.filter((h) => h.owner === c.id).sort((x, y) => x.cardId.localeCompare(y.cardId)) })).filter((g) => g.hand.length)
       .sort((x, y) => order.indexOf(x.c.id) - order.indexOf(y.c.id)); // left to right in turn order
     const N = groups.reduce((s, g) => s + g.hand.length, 0), k = groups.length;
@@ -441,8 +596,7 @@ export class BattleScene extends Phaser.Scene {
     const step = N > k ? Math.min(CARD_W + 4, (avail - (k - 1) * gap - k * CARD_W) / (N - k)) : 0;
     const total = k * CARD_W + (N - k) * step + Math.max(0, k - 1) * gap;
     let x = left + (avail - total) / 2 + CARD_W / 2;
-    const selected = new Set(Object.values(this.plan).flat());
-    const zoom = 1.9;
+    const zoom = 1.55; // hover preview size (x hand card)
     let depth = 1000;
     for (const gr of groups) {
       const x0 = x;
@@ -452,6 +606,20 @@ export class BattleScene extends Phaser.Scene {
         const isSel = selected.has(inst.uid);
         const cx = x, y = isSel ? HAND_Y - 26 : HAND_Y, d = depth++;
         box.setPosition(cx, y).setDepth(d);
+        if (deal) {
+          // new cards fly in from the deck and flip; kept cards rise back into the hand
+          const fresh = !this.seen.has(inst.uid), k = this.handObjs.length;
+          this.seen.add(inst.uid);
+          const sx = box.scaleX;
+          if (fresh) {
+            box.setPosition(1170, 42).setScale(0.28).setAngle(-30);
+            this.tweens.add({ targets: box, x: cx, y, angle: 0, scale: sx, delay: 320 + k * 70, duration: 420, ease: "Cubic.out" });
+            this.time.delayedCall(320 + k * 70, () => sfx.card(panOf(cx)));
+          } else {
+            box.setY(y + 170);
+            this.tweens.add({ targets: box, y, delay: 120 + k * 35, duration: 320, ease: "Back.out" });
+          }
+        }
         if (isDisabled(this.b, gr.c, card)) {
           box.add(this.add.rectangle(0, 0, CARD_W, CARD_H, 0x000000, 0.45));
           box.add(txt(this, 0, 0, "DISABLED", 14, "#ff5a5a", { fontStyle: "bold", stroke: "#000", strokeThickness: 4 }).setOrigin(0.5).setAngle(-20));
@@ -464,24 +632,55 @@ export class BattleScene extends Phaser.Scene {
           box.add(this.add.circle(CARD_W / 2 - 10, -CARD_H / 2 + 14, 12, 0xffe27a).setStrokeStyle(3, 0x2a1f3d));
           box.add(txt(this, CARD_W / 2 - 10, -CARD_H / 2 + 14, String(n), 13, "#2a1f3d", { fontStyle: "bold" }).setOrigin(0.5));
         }
-        box.setInteractive({ useHandCursor: true });
-        const face = box.list.find((o) => o instanceof Phaser.GameObjects.Image) as Phaser.GameObjects.Image;
-        let tilt: CardTilt | null = null;
-        box.on("pointerover", () => {
-          face.setTexture(cardTexture(this, card, CARD_W * zoom)).setDisplaySize(CARD_W, CARD_H);
-          const zx = Phaser.Math.Clamp(cx, (CARD_W * zoom) / 2 + 6, W - (CARD_W * zoom) / 2 - 6);
-          box.setDepth(2000).setScale(zoom).setPosition(zx, H - 6 - (CARD_H * zoom) / 2);
-          this.highlight(gr.c.id, true);
-          // the zoomed card as a real 3D plane that tilts toward the pointer, with a moving sheen
-          if (hiFx(this) && !isDisabled(this.b, gr.c, card)) tilt = this.cardTilt(face.texture.key, box.x, box.y, CARD_W * zoom, CARD_H * zoom, box);
-        });
-        box.on("pointermove", (ptr: Phaser.Input.Pointer) => tilt?.aim((ptr.x - box.x) / ((CARD_W * zoom) / 2), (ptr.y - box.y) / ((CARD_H * zoom) / 2)));
-        box.on("pointerout", () => {
+        box.setData("uid", inst.uid).setInteractive({ useHandCursor: true });
+        // Hover: the hand card itself never moves or grows (so its neighbours stay easy to reach);
+        // a big copy that ignores the pointer shows above the hand instead.
+        let tilt: CardTilt | null = null, big: Phaser.GameObjects.Container | null = null, ring: Phaser.GameObjects.Graphics | null = null;
+        const unhover = () => {
           tilt?.destroy(); tilt = null;
-          face.setTexture(cardTexture(this, card)).setDisplaySize(CARD_W, CARD_H); box.setDepth(d).setScale(1).setPosition(cx, y); this.highlight(gr.c.id, false);
+          big?.destroy(); big = null;
+          ring?.destroy(); ring = null;
+          if (this.hovered === unhover) this.hovered = null;
+        };
+        box.on("pointerover", () => {
+          if (this.input.activePointer.isDown && !box.getData("dragging")) return; // another card is being dragged
+          this.hovered?.();
+          this.hovered = unhover;
+          ring = this.add.graphics();
+          ring.lineStyle(4, 0xffffff, 0.95); ring.strokeRoundedRect(-CARD_W / 2 + 2, -CARD_H / 2 + 2, CARD_W - 4, CARD_H - 4, 10);
+          box.add(ring);
+          // over the hand itself (not up on the arena); it ignores the pointer, so the cards under it still hover
+          const bottom = H - 6, z = zoom;
+          const bx = Phaser.Math.Clamp(box.x, (CARD_W * z) / 2 + 6, W - (CARD_W * z) / 2 - 6), by = bottom - (CARD_H * z) / 2;
+          big = drawCard(this, card, 0).setDepth(2000).setScale(z).setPosition(bx, by);
+          (big.list[0] as Phaser.GameObjects.Image).setTexture(cardTexture(this, card, CARD_W * z)).setDisplaySize(CARD_W, CARD_H);
+          if (isDisabled(this.b, gr.c, card)) big.add(this.add.rectangle(0, 0, CARD_W, CARD_H, 0x000000, 0.45));
+          this.highlight(gr.c.id, true);
+          const uids = [...(this.plan[gr.c.id] ?? []).filter((u) => u !== inst.uid), inst.uid];
+          this.aid.showDamage(previewAttack(this.b, gr.c.id, uids).find((p) => p.uid === inst.uid));
+          // the big card as a real 3D plane that tilts toward the pointer, with a moving sheen
+          if (hiFx(this) && !isDisabled(this.b, gr.c, card)) tilt = this.cardTilt((big.list[0] as Phaser.GameObjects.Image).texture.key, bx, by, CARD_W * z, CARD_H * z, big);
         });
-        box.once("destroy", () => tilt?.destroy());
-        box.on("pointerdown", () => this.toggle(inst));
+        box.on("pointermove", (ptr: Phaser.Input.Pointer) => tilt?.aim((ptr.x - box.x) / (CARD_W / 2), (ptr.y - box.y) / (CARD_H / 2)));
+        box.on("pointerout", () => { unhover(); this.aid.showDamage(); this.highlight(gr.c.id, false); });
+        box.once("destroy", unhover);
+        // click to pick or drop it back; or drag it up onto the board to play it
+        this.input.setDraggable(box);
+        box.on("pointerup", (ptr: Phaser.Input.Pointer) => { if (ptr.getDistance() < 12) this.toggle(inst); });
+        box.on("dragstart", () => {
+          unhover(); this.aid.showDamage();
+          this.tweens.killTweensOf(box);
+          box.setData("dragging", true).setDepth(2100).setScale(1.12);
+          this.highlight(gr.c.id, true);
+        });
+        box.on("drag", (_p: Phaser.Input.Pointer, dx: number, dy: number) => box.setPosition(dx, dy).setAngle(Phaser.Math.Clamp((dx - cx) * 0.03, -10, 10)));
+        box.on("dragend", (ptr: Phaser.Input.Pointer) => {
+          box.setData("dragging", false);
+          const onBoard = ptr.y < HAND_Y - 110;
+          if (onBoard && !isSel) { this.toggle(inst); return; } // played (the hand redraws)
+          this.highlight(gr.c.id, false);
+          this.tweens.add({ targets: box, x: cx, y, scale: 1, angle: 0, duration: 240, ease: "Back.out", onComplete: () => box.setDepth(d) });
+        });
         this.handObjs.push(box);
         x += step;
       });
@@ -551,45 +750,140 @@ export class BattleScene extends Phaser.Scene {
     if (i >= 0) list.splice(i, 1);
     else {
       list.push(inst.uid);
-      if (checkPlan(this.b, 0, this.plan)) { list.pop(); this.flash("Can't play that card"); sfx.miss(); return; }
+      const why = checkPlan(this.b, 0, this.plan);
+      if (why) {
+        list.pop();
+        if (!list.length) delete this.plan[inst.owner];
+        const broke = why === "not enough energy";
+        this.flash(broke ? "Not enough energy" : why.includes("disabled") ? why : "Can't play that card");
+        if (broke) this.orbShake(0xff3b3b);
+        sfx.miss(); return;
+      }
     }
     if (!list.length) delete this.plan[inst.owner];
     sfx.click();
     this.drawHand();
   }
 
+  /** Unpick every card chosen this round. */
+  private clearPlan() {
+    if (!this.planning) return;
+    const was = Object.values(this.plan).flat();
+    if (!was.length) { this.tweens.add({ targets: this.hud.clear, x: "+=6", duration: 50, yoyo: true, repeat: 3 }); return; } // nothing to clear: a little shake
+    this.plan = {};
+    this.drawHand();
+    // the picked cards drop back into the hand one by one: their glow and number pop off,
+    // and a spark carries each card's energy back to the orb
+    const boxes = was.map((uid) => this.handObjs.find((o) => o.getData?.("uid") === uid) as Phaser.GameObjects.Container | undefined).filter((b): b is Phaser.GameObjects.Container => !!b);
+    boxes.forEach((box, i) => {
+      const delay = i * 70;
+      box.setY(HAND_Y - 26);
+      this.tweens.add({ targets: box, y: HAND_Y, delay, duration: 300, ease: "Back.out" });
+      this.tweens.add({ targets: box, angle: { from: (i % 2 ? 1 : -1) * 5, to: 0 }, delay, duration: 420, ease: "Elastic.out" });
+      const glow = this.add.graphics();
+      glow.lineStyle(4, 0xffe27a); glow.strokeRoundedRect(-CARD_W / 2 + 4, -CARD_H / 2 + 6, CARD_W - 8, CARD_H - 10, 10);
+      const badge = this.add.container(CARD_W / 2 - 10, -CARD_H / 2 + 14, [this.add.circle(0, 0, 12, 0xffe27a).setStrokeStyle(3, 0x2a1f3d)]);
+      box.add([glow, badge]);
+      this.tweens.add({ targets: glow, alpha: 0, delay, duration: 260, onComplete: () => glow.destroy() });
+      this.tweens.add({ targets: badge, scale: 1.8, alpha: 0, delay, duration: 260, ease: "Quad.out", onComplete: () => badge.destroy() });
+      this.time.delayedCall(delay, () => {
+        if (!box.active) return;
+        sfx.card(panOf(box.x));
+        this.fx.burst("p:twinkle", box.x, box.y - CARD_H / 2 + 10, { n: hiFx(this) ? 8 : 3, tint: [0xffe27a, 0xffffff], add: true, speed: [40, 120], scale: [0.4, 0], life: 400, depth: 1950 });
+        const spark = this.add.circle(box.x, box.y - CARD_H / 2, 7, 0xffe08a).setDepth(1950).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({
+          targets: spark, x: 62, y: 598, scale: 0.5, duration: 420, ease: "Cubic.in",
+          onComplete: () => {
+            spark.destroy();
+            this.fx.burst("p:twinkle", 62, 598, { n: hiFx(this) ? 6 : 2, tint: [0xffe08a, 0xffffff], add: true, speed: [40, 110], scale: [0.4, 0], life: 400, depth: 905 });
+            if (i === boxes.length - 1) sfx.energy();
+          },
+        });
+      });
+    });
+  }
+
   private refreshPlanText() {
     const t = this.b.teams[0], f = this.b.teams[1];
+    this.hud.clear.setVisible(this.planning).setAlpha(Object.keys(this.plan).length ? 1 : 0.45);
     const left = this.planning ? t.energy - this.spent() : t.energy;
     this.hud.energy.setText(String(left));
     this.tweens.add({ targets: this.orb, level: Math.max(0, Math.min(1, left / RULES.maxEnergy)), duration: 420, ease: "Sine.out" });
     if (this.energyShown >= 0 && left > this.energyShown && !this.planning) {
       this.fx.burst("p:twinkle", 62, 598, { n: 14, tint: [0xffe08a, 0xffffff], add: true, speed: [60, 160], scale: [0.5, 0], life: 600, depth: 905 });
     }
+    // the number bumps when it changes: up = swells, down = squeezes
+    if (this.energyShown >= 0 && left !== this.energyShown) {
+      this.tweens.add({ targets: this.hud.energy, scale: { from: left > this.energyShown ? 1.45 : 0.7, to: 1 }, duration: 280, ease: "Back.out" });
+    }
     this.energyShown = left;
     this.hud.deck.setText(String(t.deck.length));
     this.hud.discard.setText(String(t.discard.length));
     this.hud.foe.setText(`AI (${this.init0.difficulty}) · ${f.energy} energy · ${f.hand.length} cards`);
-    this.hud.timer.setText(this.planning ? `${this.timeLeft}s` : "");
+    this.drawTimer();
     this.drawOrder();
+    this.previewShields();
+    this.aid.setPlan(this.planning ? Object.entries(this.plan).map(([critter, uids]) => ({ critter, list: previewAttack(this.b, critter, uids) })) : []);
   }
 
-  private highlight(cid: string, on: boolean) {
+  /** While planning, each ally's shield badge shows the shield its picked cards will give (faded = not yet applied). */
+  private previewShields() {
+    for (const x of this.views.values()) {
+      if (x.c.team !== 0 || !x.c.alive) continue;
+      const uids = this.planning ? this.plan[x.c.id] ?? [] : [];
+      const s = uids.length ? previewShield(this.b, x.c.id, uids) : 0;
+      if (s > 0) { x.shieldBadge.setVisible(true).setAlpha(0.7); x.shieldText.setText(String(s)); }
+      else { const real = Math.round(Math.max(0, x.shield)); x.shieldBadge.setVisible(real > 0).setAlpha(1); x.shieldText.setText(String(real)); }
+    }
+  }
+
+  /** Ring under a critter: bright while one of its cards is hovered or dragged, steady gold while it has picked cards. */
+  private highlight(cid: string, hover: boolean) {
     const v = this.views.get(cid);
-    v?.ring.setStrokeStyle(4, 0xffe27a, on ? 1 : 0);
+    if (!v) return;
+    const planned = this.planning && v.c.alive && (this.plan[cid]?.length ?? 0) > 0;
+    const state = hover ? "hover" : planned ? "planned" : "off";
+    if (v.ring.getData("state") === state) return;
+    v.ring.setData("state", state);
+    (v.ring.getData("fade") as Phaser.Tweens.Tween | undefined)?.stop(); // only the fade, the breathing keeps going
+    if (state !== "off") this.paintRing(v.ring, state === "hover");
+    v.ring.setData("fade", this.tweens.add({ targets: v.ring, alpha: state === "off" ? 0 : 1, duration: state === "off" ? 160 : 140 }));
+  }
+
+  /** Glowing ellipse on the floor: soft halo, bright core line, faint fill and four little sparkle ticks. */
+  private paintRing(g: Phaser.GameObjects.Graphics, hot: boolean) {
+    const rx = hot ? 60 : 57, ry = hot ? 17 : 16;
+    const core = hot ? 0xfff6c8 : 0xffe27a, halo = hot ? 0xffd35a : 0xffb52e;
+    g.clear();
+    g.fillStyle(halo, hot ? 0.16 : 0.1); g.fillEllipse(0, 0, rx * 2, ry * 2);
+    for (const [w, a] of [[16, 0.08], [10, 0.16], [6, 0.3]] as const) { g.lineStyle(w, halo, hot ? a * 1.4 : a); g.strokeEllipse(0, 0, rx * 2, ry * 2); }
+    g.lineStyle(hot ? 3.5 : 3, core, 1); g.strokeEllipse(0, 0, rx * 2, ry * 2);
+    g.lineStyle(1.5, 0xffffff, hot ? 0.9 : 0.6); g.strokeEllipse(0, -1, rx * 2 - 6, ry * 2 - 3); // inner shine
+    g.fillStyle(0xffffff, hot ? 1 : 0.8);
+    for (const [px, py] of [[-rx, 0], [rx, 0], [0, ry], [0, -ry]] as const) g.fillPoints([{ x: px - 4, y: py }, { x: px, y: py - 3 }, { x: px + 4, y: py }, { x: px, y: py + 3 }], true);
   }
 
   private async endTurn() {
     if (!this.planning) return;
     this.planning = false;
     this.hud.end.setAlpha(0.4);
-    this.hud.timer.setText("");
+    this.drawTimer();
+    this.paintEnd();
     for (const v of this.views.values()) this.highlight(v.c.id, false);
+    this.aid.clear();
+    setMusicState({ fight: true });
     const foePlan = this.foePlan;
     const from = this.b.log.length;
     const plans: [Plan, Plan] = [this.plan, foePlan];
     resolveRound(this.b, plans);
-    for (const o of this.handObjs) o.destroy();
+    const picked = new Set(Object.values(plans[0]).flat());
+    for (const o of this.handObjs) {
+      const box = o as Phaser.GameObjects.Container;
+      const inst = box.getData?.("uid") as number | undefined;
+      this.tweens.killTweensOf(box);
+      if (inst !== undefined && picked.has(inst)) this.tweens.add({ targets: box, x: W / 2, y: 70, scale: 0.3, alpha: 0, duration: 380, ease: "Cubic.in", onComplete: () => box.destroy() });
+      else this.tweens.add({ targets: box, y: (box.y ?? HAND_Y) + 180, alpha: 0.6, duration: 300, ease: "Quad.in", onComplete: () => box.destroy() });
+    }
     this.handObjs = [];
     this.revealCards();
     this.plan = {}; // those cards left the hand
@@ -627,34 +921,76 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async play(events: BattleEvent[]) {
-    for (const e of events) { this.current = e; await this.handle(e); }
+    this.queue = events;
+    for (let i = 0; i < events.length; i++) { const e = events[i]!; this.qi = i; this.current = e; this.log.add(e); await this.handle(e); }
+    this.loggedTo = this.b.log.length;
+    await this.goHome();
+    this.queue = [];
     this.current = null;
+  }
+
+  /** Looking ahead in the playback: does this attacker land another hit before anyone else acts? */
+  private hitsAgain(a: View): boolean {
+    for (let i = this.qi + 1; i < this.queue.length; i++) {
+      const e = this.queue[i]!;
+      if (e.t === "hit") return e.critter === a.c.id;
+      if (e.t === "act") {
+        if (e.critter !== a.c.id) return false;
+        const card = this.b.cards.get(e.card)!;
+        if (selfCast(card) || card.range === "ranged") return false;
+      }
+    }
+    return false;
+  }
+
+  /** The melee attacker still out by its target walks back. */
+  private async goHome() {
+    const a = this.away;
+    if (!a) return;
+    this.away = null;
+    if (a.c.alive) await this.fx.home(a);
   }
 
   private async handle(e: BattleEvent) {
     const v = (id: string) => this.views.get(id)!;
     switch (e.t) {
       case "shield": {
-        const x = v(e.critter); this.setHp(x, x.hp, e.total); this.pop(x.shieldBadge); sfx.shield(); await this.wait(110); break;
+        const x = v(e.critter); this.setHp(x, x.hp, e.total); this.pop(x.shieldBadge); this.fx.shieldUp(x); this.shine(x.shieldBadge); sfx.shield(); await this.wait(110); break;
       }
       case "act": {
         const x = v(e.critter), card = this.b.cards.get(e.card)!;
+        // a melee attacker stays by its target through all its melee cards; it goes home before
+        // someone else acts, or before its own ranged/support card
+        if (this.away && (this.away !== x || selfCast(card) || card.range === "ranged")) await this.goHome();
         this.used.set(x.c.id, (this.used.get(x.c.id) ?? 0) + 1);
         this.drawOrder(x.c.id);
         this.showPlayed(x, card);
         await this.fx.squash(x.art.root, 1.1, 0.82, 110);
         this.lastAct = { view: x, card };
-        if (card.range === "support") await this.fx.support(x, card);
+        this.lastHit = null;
+        musicAccent(card.class);
+        setMood(this, x.art, selfCast(card) ? "happy" : "angry", 1100 / this.speed);
+        // support and 0-attack cards never go at the enemy: they play on the caster
+        if (selfCast(card)) await this.fx.support(x, card);
         else await this.wait(260);
+        break;
+      }
+      case "target": {
+        // who it is going for this round, with a quick arrow (and the reason when it is not just the closest)
+        this.aid.setHint(e.critter, e.target);
+        if (e.reason !== "closest") this.damageNumber(v(e.critter), reasonLabel(e.reason), "#ffe27a", 14, -44);
+        this.time.delayedCall(900 / this.speed, () => this.aid.setHint());
         break;
       }
       case "hit": {
         const a = v(e.critter), d = v(e.target), card = this.b.cards.get(e.card)!;
+        if (this.away && this.away !== a) await this.goHome();
         const moved = await this.fx.attack(a, d, card, e.crit);
+        this.lastHit = { a, d };
         // impact: freeze frame and a white flash on the target
         const heavy = e.crit || e.damage >= 90;
         this.stage.hitStop((e.crit ? 130 : heavy ? 95 : 60) / this.speed);
-        if (e.crit) { sfx.crit(panOf(d.root.x)); this.post.crit(); this.damageNumber(d, "CRIT!", "#ffd84a", 26, -54); } else sfx.hit(panOf(d.root.x), card.class);
+        if (e.crit) { sfx.crit(panOf(d.root.x)); musicStinger("crit"); this.post.crit(); this.damageNumber(d, "CRIT!", "#ffd84a", 26, -54); } else sfx.hit(panOf(d.root.x), card.class);
         if (e.shieldDamage) {
           this.dmgNum(d, `-${Math.round(e.shieldDamage)}`, "shield");
           if (e.shield <= 0 && d.shield > 0) this.shatter(d);
@@ -662,34 +998,88 @@ export class BattleScene extends Phaser.Scene {
         if (e.damage > 0) this.dmgNum(d, `-${e.damage}`, e.crit ? "crit" : "dmg");
         this.knockback(d, heavy);
         this.setHp(d, e.hp, e.shield);
-        if (moved) void this.fx.home(a);
+        // stays by the target only if its next hit follows; after its last hit it walks back right away
+        if (moved) {
+          if (this.hitsAgain(a)) this.away = a;
+          else { this.away = null; void this.fx.home(a); }
+        }
         await this.wait(420);
         break;
       }
-      case "miss": { const x = v(e.critter); this.damageNumber(x, e.reason === "fear" ? "Scared!" : "Stunned!", "#d8c8ff", 20); sfx.miss(); await this.wait(350); break; }
+      case "miss": {
+        const x = v(e.critter);
+        this.damageNumber(x, e.reason === "fear" ? "Scared!" : e.reason === "stun" ? "Stunned!" : "No target", "#d8c8ff", 20);
+        if (e.reason === "stun") { this.fx.dazed(x); setMood(this, x.art, "sleepy", 900 / this.speed); }
+        else if (e.reason === "fear") { this.fx.scared(x); setMood(this, x.art, "hurt", 900 / this.speed); }
+        else this.fx.fizzle(x);
+        sfx.miss(); await this.wait(420); break;
+      }
       case "heal": {
-        const x = v(e.critter), src = this.lastAct;
+        const x = v(e.critter), src = this.lastAct, hit = this.lastHit;
         if (src && src.card.range === "support" && src.view !== x) await this.fx.toss(src.view, x, src.card);
-        this.dmgNum(x, `+${e.amount}`, "heal"); this.setHp(x, e.hp);
+        // healed off its own hit (lifesteal): the life drains back from the one it hit
+        else if (src && src.view === x && hit && hit.a === x && hit.d !== x) await this.fx.drain(hit.d, x);
+        this.fx.healed(x); this.glowHp(x, 0x7dff9a);
+        this.dmgNum(x, `+${e.amount}`, "heal"); this.setHp(x, e.hp); setMood(this, x.art, "happy", 700 / this.speed);
         this.light.flash(x.root.x, x.root.y, 0x7dff9a, 200, 1.6, 500 / this.speed);
         this.sparks.setParticleTint(0x7dff9a); this.sparks.setConfig({ speed: { min: 30, max: 90 }, gravityY: -200, scale: { start: 0.6, end: 0 }, lifespan: 700 } as Phaser.Types.GameObjects.Particles.ParticleEmitterConfig);
         this.sparks.explode(14, x.root.x, x.root.y + 20);
         sfx.heal(); await this.wait(320); break;
       }
-      case "selfDamage": case "poison": { const x = v(e.critter); this.dmgNum(x, `-${e.amount}`, "poison"); this.setHp(x, e.hp); await this.wait(e.t === "poison" ? 140 : 300); break; }
-      case "reflect": { const x = v(e.target); this.dmgNum(x, `-${e.damage}`, "dmg"); this.knockback(x, false); this.setHp(x, e.hp); sfx.hit(); await this.wait(300); break; }
+      case "selfDamage": case "poison": {
+        const x = v(e.critter);
+        if (e.t === "poison") this.fx.poisonTick(x); else { this.fx.selfHurt(x); setMood(this, x.art, "hurt", 420 / this.speed); }
+        this.dmgNum(x, `-${e.amount}`, "poison"); this.setHp(x, e.hp); await this.wait(e.t === "poison" ? 160 : 300); break;
+      }
+      case "reflect": {
+        const x = v(e.target);
+        await this.fx.thorns(v(e.critter), x);
+        this.dmgNum(x, `-${e.damage}`, "dmg"); this.knockback(x, false); this.setHp(x, e.hp); sfx.hit(); await this.wait(300); break;
+      }
       case "status": {
         const x = v(e.critter);
+        if (e.used) this.fx.glint(x.root.x + x.chips.x, x.root.y + x.chips.y, GOOD.includes(e.id) ? 0x9dffb0 : 0xffd84a); // a stack was spent
+        else if (e.removed) this.fx.wearOff(x, statusKind(e.id) === "good"); // it ran out
         if (e.removed || e.stacks <= 0) delete x.statuses[e.id];
+        else if (e.used) x.statuses[e.id] = e.stacks; // a stack was spent: just the count drops
         else { x.statuses[e.id] = e.stacks; this.damageNumber(x, STATUS_LABEL[e.id], GOOD.includes(e.id) ? "#9dffb0" : "#ffd84a", 15, -24); this.fx.status(x, e.id); }
-        this.renderStatus(x, e.removed ? undefined : e.id);
-        await this.wait(e.removed ? 0 : 170);
+        this.renderStatus(x, e.removed || e.used ? undefined : e.id);
+        await this.wait(e.removed || e.used ? 0 : 170);
         break;
       }
-      case "cleanse": { this.damageNumber(v(e.critter), "Cleansed", "#ffffff", 16); await this.wait(200); break; }
-      case "disable": { this.damageNumber(v(e.critter), `${e.what} disabled`, "#ff9f9f", 15, -24); await this.wait(250); break; }
-      case "energy": { this.flash(`${e.team === 0 ? "You" : "AI"}: ${e.delta > 0 ? "+" : ""}${e.delta} energy (${e.reason})`); sfx.energy(); this.refreshPlanText(); await this.wait(250); break; }
-      case "draw": this.refreshPlanText(); break;
+      case "cleanse": { const x = v(e.critter); this.fx.cleansed(x); setMood(this, x.art, "happy", 700 / this.speed); this.damageNumber(x, "Cleansed", "#ffffff", 16); await this.wait(260); break; }
+      case "disable": { const x = v(e.critter); this.fx.disabled(x, e.what); this.damageNumber(x, `${e.what} disabled`, "#ff9f9f", 15, 26); await this.wait(300); break; }
+      case "energy": {
+        // the energy itself flies: a gold gem into the orb when gained, a red one out of it when lost
+        const mine = e.team === 0, orb = this.energyPoint(e.team), src = this.lastAct?.view;
+        const head = (x: View) => ({ x: x.root.x, y: x.root.y - 40 });
+        this.flash(`${mine ? "You" : "AI"}: ${e.delta > 0 ? "+" : ""}${e.delta} energy (${e.reason})`);
+        if (e.delta > 0) {
+          const from = src && src.c.team === e.team ? head(src) : { x: orb.x, y: orb.y - 90 };
+          if (src && src.c.team === e.team) this.damageNumber(src, `+${e.delta} energy`, "#ffd34d", 16, -40);
+          await this.fx.gem(from, orb, "gain");
+        } else {
+          if (mine) this.orbShake(0xff3b3b);
+          await this.fx.gem(orb, e.reason === "stolen" && src ? head(src) : null, "lose");
+        }
+        this.refreshPlanText();
+        break;
+      }
+      case "draw": {
+        // extra cards drawn mid-battle: card backs fly from the deck into your hand
+        if (e.team === 0) {
+          for (let i = 0; i < e.count; i++) {
+            const cb = cardBack(this, 48, 69).setPosition(1170, 42).setDepth(1500).setScale(0.5).setAngle(-25);
+            this.tweens.add({ targets: cb, x: W / 2 + (i - (e.count - 1) / 2) * 44, y: HAND_Y - 20, angle: 0, scale: 1.1, delay: (i * 90) / this.speed, duration: 480 / this.speed, ease: "Cubic.out",
+              onStart: () => sfx.card(panOf(W / 2)),
+              onComplete: () => this.tweens.add({ targets: cb, alpha: 0, y: HAND_Y + 10, duration: 200 / this.speed, onComplete: () => cb.destroy() }) });
+          }
+          this.flash(`Drew ${e.count} card${e.count === 1 ? "" : "s"}`);
+          await this.wait(300 + e.count * 90);
+        }
+        this.refreshPlanText();
+        break;
+      }
       case "discard": {
         // a card ripped from a hand: show it (yours face up, the AI's face down) flying to the discard pile
         const inst = this.b.teams[e.team].discard.find((d) => d.uid === e.uid);
@@ -711,12 +1101,13 @@ export class BattleScene extends Phaser.Scene {
         this.tweens.add({ targets: x.aura, scale: 1.15, alpha: 0.5, yoyo: true, repeat: -1, duration: 500 });
         this.light.flash(x.root.x, x.root.y, 0xff3b3b, 240, 2.4, 700 / this.speed);
         this.post.tension(true);
+        setHeartbeat(true);
         sfx.lastStand(); await this.wait(320); break;
       }
       case "death": {
-        const x = v(e.critter); sfx.death();
+        const x = v(e.critter); sfx.death(); musicStinger("kill");
         x.ls.setText(""); this.tweens.killTweensOf(x.aura); x.aura.setFillStyle(0xff3b3b, 0);
-        if (![...this.views.values()].some((o) => o !== x && o.c.alive && o.c.lastStand)) this.post.tension(false);
+        if (![...this.views.values()].some((o) => o !== x && o.c.alive && o.c.lastStand)) { this.post.tension(false); setHeartbeat(false); }
         // the kill: slow motion, the body breaks into pieces and a soul rises
         this.stage.slow(0.35, 560);
         this.light.flash(x.root.x, x.root.y, 0xffffff, 260, 2.6, 600);
@@ -724,6 +1115,11 @@ export class BattleScene extends Phaser.Scene {
         this.fx.burst("s:rock", x.root.x, x.root.y, { n: 14, tint: [body, shade(body, -0.25), shade(body, 0.25)], speed: [120, 300], angle: [200, 340], grav: 820, rot: true, scale: [0.9, 0.5], life: 900 });
         this.fx.burst("p:smoke", x.root.x, x.root.y + 10, { n: 10, tint: 0xd8d0c0, scale: [0.25, 0.7], alpha: [0.7, 0], speed: [30, 110], life: 900, grav: -40 });
         this.soul(x);
+        // the other side cheers: a little hop and a happy face
+        for (const o of this.views.values()) if (o.c.team !== x.c.team && o.c.alive) {
+          setMood(this, o.art, "happy", 1200 / this.speed);
+          this.tweens.add({ targets: o.art.root, y: -22, delay: 250 + Math.random() * 200, duration: 160, yoyo: true, ease: "Quad.out", onComplete: () => jiggle(this, o.art, 0.7) });
+        }
         await this.tween({ targets: x.art.root, alpha: 0.12, scaleY: (x.art.root.getData("sy") as number) * 0.5, y: 24, duration: 500 });
         x.hpText.setText("0"); x.chips.removeAll(true); x.shieldBadge.setVisible(false);
         break;
@@ -731,7 +1127,8 @@ export class BattleScene extends Phaser.Scene {
       case "bloodMoon": {
         this.cameras.main.flash(500, 180, 0, 30);
         this.post.blood();
-        this.banner(`Blood Moon -${e.damage}`);
+        setMusicState({ blood: true }); musicStinger("bloodMoon");
+        this.banner(`Blood Moon -${e.damage}`, "blood");
         for (const x of this.views.values()) if (x.c.alive || x.hp > 0) this.dmgNum(x, `-${e.damage}`, "dmg");
         await this.wait(800);
         break;
@@ -745,8 +1142,11 @@ export class BattleScene extends Phaser.Scene {
   /** Hit reaction: white flash, then a red tint fading out; squash and a shove away from the hit. */
   private knockback(d: View, heavy: boolean) {
     const side = d.c.team === 0 ? -1 : 1;
-    this.tweens.add({ targets: d.root, x: d.x + side * (heavy ? 26 : 16), duration: 80 / this.speed, yoyo: true, ease: "Quad.out" });
+    const base = this.away === d ? d.root.x : d.x; // an attacker out by its target gets pushed from where it stands
+    this.tweens.add({ targets: d.root, x: base + side * (heavy ? 26 : 16), duration: 80 / this.speed, yoyo: true, ease: "Quad.out" });
     void this.fx.squash(d.art.root, 0.84, 1.12, 70);
+    setMood(this, d.art, "hurt", 420 / this.speed);
+    jiggle(this, d.art, heavy ? 1.3 : 0.9);
     const imgs = d.art.imgs;
     for (const i of imgs) i.setTintFill(0xffffff);
     this.time.delayedCall(70 / this.speed, () => {
@@ -872,10 +1272,25 @@ export class BattleScene extends Phaser.Scene {
     const s = Math.round(Math.max(0, x.shield));
     x.shieldBadge.setVisible(s > 0 && x.c.alive);
     x.shieldText.setText(String(s));
+    // low HP (25% or less, still standing): the bar pulses
+    const low = pct > 0 && pct <= 0.25, pulse = x.bar.getData("pulse") as Phaser.Tweens.Tween | null | undefined;
+    if (low && !pulse) x.bar.setData("pulse", this.tweens.add({ targets: x.bar, alpha: 0.45, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut" }));
+    else if (!low && pulse) { pulse.stop(); x.bar.setData("pulse", null).setAlpha(1); }
+    this.updateTension();
+  }
+
+  /** Music tension from your side's state: low HP or a Critter in Last Stand makes it darker and busier. */
+  private updateTension() {
+    const mine = [...this.views.values()].filter((v) => v.c.team === 0 && v.c.alive);
+    if (!mine.length) return;
+    const low = Math.min(...mine.map((v) => Math.max(0, v.hp) / v.c.maxHp));
+    let t = Phaser.Math.Clamp((0.5 - low) / 0.4, 0, 1);
+    if ([...this.views.values()].some((v) => v.c.alive && v.c.lastStand)) t = Math.max(t, 0.8);
+    setMusicState({ tension: t });
   }
 
   private drawHp(x: View) {
-    const left = -2, top = -79, w = 60, h = 10;
+    const left = -2, top = -99, w = 60, h = 10;
     const { main, ghost } = x.hpView;
     const g = x.bar;
     g.clear();
@@ -909,7 +1324,9 @@ export class BattleScene extends Phaser.Scene {
 
   /** Status icons beside the critter (2 columns), with the stack count; a new one pops in. */
   private renderStatus(x: View, fresh?: StatusId) {
+    for (const o of x.chips.list) this.tweens.killTweensOf(o);
     x.chips.removeAll(true);
+    setBaseMood(x.art, x.statuses.fear || x.statuses.sleep || x.statuses.stun ? "sleepy" : "idle");
     const left = x.c.team === 0, dir = left ? 1 : -1;
     (Object.entries(x.statuses) as [StatusId, number][]).slice(0, 6).forEach(([k, n], i) => {
       const cx = dir * (11 + Math.floor(i / 3) * 25), cy = (i % 3) * 25;
@@ -918,6 +1335,8 @@ export class BattleScene extends Phaser.Scene {
       if (n > 1) items.push(txt(this, cx + 9, cy + 8, String(n), 11, "#ffffff", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 3 }).setOrigin(0.5));
       const box = this.add.container(0, 0, items);
       x.chips.add(box);
+      // while planning, a status in its last round blinks (it ends with this round)
+      if (this.planning && x.c.statuses[k]?.rounds === 1) this.tweens.add({ targets: box, alpha: 0.4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       if (k === fresh) {
         icon.setScale(icon.scaleX * 2.2);
         this.tweens.add({ targets: icon, scaleX: icon.scaleX / 2.2, scaleY: icon.scaleY / 2.2, duration: 260 / this.speed, ease: "Back.out" });
@@ -928,12 +1347,27 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  private banner(s: string) {
-    const t = txt(this, W / 2 - 80, 300, s, 52, "#ffffff", { fontStyle: "bold", stroke: "#1b2433", strokeThickness: 10 }).setOrigin(0.5).setDepth(1600).setAlpha(0)
+  private banner(s: string, tone: "gold" | "blood" = "gold") {
+    const blood = tone === "blood";
+    // a ribbon behind the words: dark band with gold (or red) edges and notched ends, unrolling from the middle
+    const rib = this.add.graphics();
+    const ribbon = this.add.container(W / 2, 300, [rib]).setDepth(1600).setScale(0, 1);
+    const t = txt(this, W / 2 - 80, 300, s, 52, "#ffffff", { fontStyle: "bold", stroke: blood ? "#3a0610" : "#1b2433", strokeThickness: 10 }).setOrigin(0.5).setDepth(1600).setAlpha(0)
       .setShadow(0, 6, "rgba(0,0,0,0.35)", 8, true, false);
+    const rw = t.width + 150, rh = 80, edge = blood ? 0xff5a5a : BATTLE.gold;
+    rib.fillStyle(blood ? 0x4a0a14 : BATTLE.panel, 0.86);
+    rib.fillRect(-rw / 2, -rh / 2, rw, rh);
+    rib.fillTriangle(-rw / 2 - 34, -rh / 2, -rw / 2, -rh / 2, -rw / 2, rh / 2); rib.fillTriangle(-rw / 2 - 34, rh / 2, -rw / 2 - 14, 0, -rw / 2, rh / 2);
+    rib.fillTriangle(rw / 2 + 34, -rh / 2, rw / 2, -rh / 2, rw / 2, rh / 2); rib.fillTriangle(rw / 2 + 34, rh / 2, rw / 2 + 14, 0, rw / 2, rh / 2);
+    rib.fillStyle(edge, 0.9); rib.fillRect(-rw / 2, -rh / 2, rw, 3); rib.fillRect(-rw / 2, rh / 2 - 3, rw, 3);
+    rib.fillStyle(0xffffff, 0.07); rib.fillRect(-rw / 2, -rh / 2 + 3, rw, rh / 2 - 6);
     const g = t.context.createLinearGradient(0, 0, 0, 60);
-    g.addColorStop(0.2, "#ffffff"); g.addColorStop(0.9, "#ffe08a");
+    g.addColorStop(0.2, "#ffffff"); g.addColorStop(0.9, blood ? "#ff9a9a" : "#ffe08a");
     t.setFill(g);
+    this.tweens.add({ targets: ribbon, scaleX: 1, duration: 240, ease: "Back.out", onComplete: () => {
+      for (const sx of [-1, 1]) this.fx.burst("p:twinkle", W / 2 + sx * (rw / 2 + 10), 300, { n: hiFx(this) ? 10 : 4, tint: [edge, 0xffffff], add: true, speed: [50, 150], scale: [0.45, 0], life: 520, depth: 1601 });
+    } });
+    this.tweens.add({ targets: ribbon, alpha: 0, scaleY: 0.4, delay: 910, duration: 240, ease: "Quad.in", onComplete: () => ribbon.destroy() });
     this.tweens.add({ targets: t, alpha: 1, x: W / 2, duration: 260, ease: "Back.out", onComplete: () =>
       this.tweens.add({ targets: t, alpha: 0, x: W / 2 + 80, delay: 650, duration: 240, ease: "Quad.in", onComplete: () => t.destroy() }) });
     // a light sweep across the words
@@ -941,22 +1375,154 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: sweep, x: W / 2 + 260, alpha: 0, delay: 200, duration: 520, ease: "Sine.inOut", onComplete: () => sweep.destroy() });
   }
 
+  /** Toast: a dark pill that slides up; newer ones push the older ones up instead of overlapping. */
   private flash(s: string) {
-    const t = txt(this, W / 2, 486, s, 16, "#ffe27a", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 5 }).setOrigin(0.5).setDepth(1600);
-    this.tweens.add({ targets: t, alpha: 0, delay: 900, duration: 400, onComplete: () => t.destroy() });
+    const t = txt(this, 0, 0, s, 15, "#ffe27a", { fontStyle: "bold", stroke: "#1b1530", strokeThickness: 4 }).setOrigin(0.5);
+    const w = t.width + 36, h = 30;
+    const bg = this.add.graphics();
+    bg.fillStyle(BATTLE.panel, 0.88); bg.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    bg.lineStyle(2, BATTLE.gold, 0.5); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    const c = this.add.container(W / 2, 500, [bg, t]).setDepth(1600).setAlpha(0).setScale(0.85).setData("y", 486);
+    this.toasts = this.toasts.filter((o) => o.active);
+    for (const o of this.toasts) {
+      const y = (o.getData("y") as number) - 36;
+      o.setData("y", y);
+      // finish its slide-in at once, so the two moves do not fight over y
+      const enter = o.getData("enter") as Phaser.Tweens.Tween | undefined;
+      if (enter?.isPlaying()) { enter.stop(); o.setAlpha(1).setScale(1); }
+      this.tweens.add({ targets: o, y, duration: 160, ease: "Quad.out" });
+    }
+    while (this.toasts.length >= 3) { const old = this.toasts.shift()!; this.tweens.killTweensOf(old); this.tweens.add({ targets: old, alpha: 0, duration: 120, onComplete: () => old.destroy() }); }
+    this.toasts.push(c);
+    c.setData("enter", this.tweens.add({ targets: c, alpha: 1, y: 486, scale: 1, duration: 200, ease: "Back.out" }));
+    this.tweens.add({ targets: c, alpha: 0, delay: 1300, duration: 360, onComplete: () => { c.destroy(); this.toasts = this.toasts.filter((o) => o !== c); } });
+  }
+
+  /** Paint End Turn for the current state (red in the last 10 seconds) and tint its glow to match. */
+  private paintEnd() {
+    (this.hud.end.getData("paint") as ((hover: boolean) => void) | undefined)?.(false);
+    this.endGlow.setTint(this.planning && this.timeLeft <= 10 ? 0xff5a4a : 0xffd35a);
+  }
+
+  /** Screen point of a team's energy: your orb, or the AI's energy line. */
+  private energyPoint(team: number) {
+    if (team === 0) return { x: 62, y: 598 };
+    const f = this.hud.foe;
+    return { x: f.x + f.width / 2, y: f.y + f.height / 2 };
+  }
+
+  /** The energy orb jolts with a colored flash (energy lost, or not enough for a card). */
+  private orbShake(color: number) {
+    const e = this.hud.energy;
+    this.tweens.add({ targets: e, x: { from: 44, to: 56 }, duration: 45, yoyo: true, repeat: 3, onComplete: () => e.setX(50) });
+    this.fx.pop("p:glow", 62, 598, { from: 0.7, to: 1.3, tint: color, add: true, dur: 380, depth: 1650 });
+    this.fx.pop("p:ringSoft", 62, 598, { from: 0.2, to: 0.45, tint: color, add: true, dur: 380, depth: 1650 });
+  }
+
+  /** A glint on a badge inside a critter view (e.g. the shield badge). */
+  private shine(o: Phaser.GameObjects.Container) {
+    const p = o.parentContainer;
+    this.fx.glint((p?.x ?? 0) + o.x, (p?.y ?? 0) + o.y, 0xbfe6ff);
+  }
+
+  /** The HP plate lights up (heals): a glint on the bar and the number swells. */
+  private glowHp(x: View, color: number) {
+    this.fx.glint(x.root.x + 35, x.root.y - 94, color);
+    this.tweens.add({ targets: x.hpText, scale: { from: 1.3, to: 1 }, duration: 260 / this.speed, ease: "Back.out" });
+  }
+
+  /** Per-critter totals from the battle log: damage dealt and taken, healing, kills (last hit before death). */
+  private matchStats() {
+    const st = new Map<string, { dealt: number; taken: number; healed: number; kills: number }>();
+    for (const c of this.b.critters) st.set(c.id, { dealt: 0, taken: 0, healed: 0, kills: 0 });
+    const lastHit = new Map<string, string>();
+    for (const e of this.b.log) {
+      if (e.t === "hit") { const d = e.damage + e.shieldDamage; st.get(e.critter)!.dealt += d; st.get(e.target)!.taken += d; lastHit.set(e.target, e.critter); }
+      else if (e.t === "reflect") { st.get(e.critter)!.dealt += e.damage; st.get(e.target)!.taken += e.damage; lastHit.set(e.target, e.critter); }
+      else if (e.t === "heal") st.get(e.critter)!.healed += e.amount;
+      else if (e.t === "death") { const k = lastHit.get(e.critter); if (k && k !== e.critter) st.get(k)!.kills++; }
+    }
+    return st;
   }
 
   private result() {
     const won = this.b.winner === 0, draw = this.b.winner === null;
     (won ? sfx.win : sfx.lose)();
     this.hud.menu.setVisible(false);
-    this.add.rectangle(0, 0, W, H, 0x000000, 0.6).setOrigin(0).setDepth(3000);
-    const g = this.add.graphics().setDepth(3001);
-    g.fillStyle(0x4a2a12); g.fillRoundedRect(W / 2 - 230, 170, 460, 300, 24);
-    g.fillStyle(0xf6e6c6); g.fillRoundedRect(W / 2 - 222, 178, 444, 284, 20);
-    txt(this, W / 2, 250, draw ? "Draw" : won ? "Victory!" : "Defeat", 64, won ? "#ffcf4a" : "#ffffff", { fontStyle: "bold", stroke: "#3b2414", strokeThickness: 10 }).setOrigin(0.5).setDepth(3002);
-    txt(this, W / 2, 318, `Round ${this.b.round}`, 20, "#6b4426", { fontStyle: "bold" }).setOrigin(0.5).setDepth(3002);
-    this.button(W / 2 - 100, 400, "Rematch", () => this.scene.restart({ ...this.init0, seed: this.init0.seed + 1 }), 170, 54).setDepth(3002);
-    this.button(W / 2 + 100, 400, "Team", () => this.init0.onExit(), 170, 54).setDepth(3002);
+    // the critters react: winners bounce, losers slump
+    for (const v of this.views.values()) {
+      if (!v.c.alive) continue;
+      const happy = draw ? false : (v.c.team === 0) === won;
+      if (happy) { setMood(this, v.art, "happy"); this.tweens.add({ targets: v.art.root, y: -20, duration: 260, yoyo: true, repeat: -1, repeatDelay: 220, ease: "Quad.out" }); }
+      else { setMood(this, v.art, "sleepy"); this.tweens.add({ targets: v.art.root, y: 8, scaleY: (v.art.root.getData("sy") as number) * 0.9, duration: 700, ease: "Sine.out" }); }
+    }
+    const D = 3000, PW = 640, PH = 470, px = W / 2 - PW / 2, py = 120;
+    const shade0 = this.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setDepth(D);
+    this.tweens.add({ targets: shade0, fillAlpha: 0.6, duration: 400 });
+    const box = this.add.container(0, -620).setDepth(D + 1);
+    const g = this.add.graphics();
+    g.fillStyle(0x4a2a12); g.fillRoundedRect(px, py, PW, PH, 24);
+    g.fillStyle(0xf6e6c6); g.fillRoundedRect(px + 8, py + 8, PW - 16, PH - 16, 20);
+    box.add(g);
+    const title = txt(this, W / 2, py + 62, draw ? "Draw" : won ? "Victory!" : "Defeat", 60, won ? "#ffcf4a" : "#ffffff", { fontStyle: "bold", stroke: "#3b2414", strokeThickness: 10 }).setOrigin(0.5);
+    box.add([title, txt(this, W / 2, py + 108, `Round ${this.b.round}`, 18, "#6b4426", { fontStyle: "bold" }).setOrigin(0.5)]);
+
+    // your critters: dealt / taken / healed / kills, with a crown on the MVP of the match
+    const st = this.matchStats();
+    const score = (id: string) => { const x = st.get(id)!; return x.dealt + x.healed * 0.8 + x.kills * 60; };
+    const mvp = [...st.keys()].sort((a, b) => score(b) - score(a))[0];
+    const cols = [px + 250, px + 350, px + 450, px + 545];
+    ["Dealt", "Taken", "Healed", "Kills"].forEach((h, i) => box.add(txt(this, cols[i]!, py + 140, h, 14, "#8a5a32", { fontStyle: "bold" }).setOrigin(0.5)));
+    this.b.critters.filter((c) => c.team === 0).forEach((c, i) => {
+      const y = py + 182 + i * 58, v = this.views.get(c.id)!, x = st.get(c.id)!;
+      const row = this.add.graphics(); row.fillStyle(i % 2 ? 0xecd9b4 : 0xf1e2c2); row.fillRoundedRect(px + 26, y - 26, PW - 52, 52, 10);
+      box.add(row);
+      box.add(this.portrait(v, 0.34).setPosition(px + 70, y + 2));
+      box.add(txt(this, px + 112, y, c.def.name, 16, c.alive ? "#3b2414" : "#9a8060", { fontStyle: "bold" }).setOrigin(0, 0.5));
+      [x.dealt, x.taken, x.healed, x.kills].forEach((n, k) => {
+        const t = txt(this, cols[k]!, y, "0", 18, "#3b2414", { fontStyle: "bold" }).setOrigin(0.5);
+        box.add(t);
+        const o = { n: 0 };
+        this.tweens.add({ targets: o, n: Math.round(n), delay: 700 + i * 120, duration: 700, ease: "Quad.out", onUpdate: () => t.setText(String(Math.round(o.n))) });
+      });
+      if (c.id === mvp) {
+        const crown = this.add.graphics();
+        crown.fillStyle(0xffc533); crown.lineStyle(2, 0x8a5a00);
+        const pts = [{ x: -14, y: 8 }, { x: -14, y: -6 }, { x: -7, y: 1 }, { x: 0, y: -10 }, { x: 7, y: 1 }, { x: 14, y: -6 }, { x: 14, y: 8 }];
+        crown.fillPoints(pts, true); crown.strokePoints(pts, true);
+        const cc = this.add.container(px + 70, y - 30, [crown, txt(this, 0, 18, "MVP", 10, "#8a5a00", { fontStyle: "bold" }).setOrigin(0.5)]).setScale(0);
+        box.add(cc);
+        this.tweens.add({ targets: cc, scale: 1, delay: 1300, duration: 360, ease: "Back.out" });
+      }
+    });
+    if (mvp && this.views.get(mvp)!.c.team === 1) box.add(txt(this, W / 2, py + 350, `MVP: ${this.views.get(mvp)!.c.def.name} (AI)`, 14, "#8a5a32", { fontStyle: "bold" }).setOrigin(0.5));
+
+    // MMR with a bar filling toward the next tier
+    const { rating, delta } = recordResult(draw ? "draw" : won ? "win" : "loss", this.init0.difficulty);
+    const tier = tierOf(rating.mmr);
+    box.add(txt(this, W / 2, py + 376, `MMR ${rating.mmr}  (${delta >= 0 ? "+" : ""}${delta})  ·  ${tier.name}`, 18, delta >= 0 ? "#2e7d32" : "#b3261e", { fontStyle: "bold" }).setOrigin(0.5));
+    const span = 200, base = Math.floor(rating.mmr / span) * span, from = Phaser.Math.Clamp((rating.mmr - delta - base) / span, 0, 1), to = (rating.mmr - base) / span;
+    const bar = this.add.graphics(), bw = 300, bx = W / 2 - bw / 2, byy = py + 394;
+    const prog = { k: from };
+    const paintBar = () => { bar.clear(); bar.fillStyle(0x3b2414, 0.25); bar.fillRoundedRect(bx, byy, bw, 10, 5); bar.fillStyle(Phaser.Display.Color.HexStringToColor(tier.color).color); bar.fillRoundedRect(bx, byy, Math.max(8, bw * prog.k), 10, 5); };
+    paintBar(); box.add(bar);
+    this.tweens.add({ targets: prog, k: to, delay: 900, duration: 900, ease: "Cubic.out", onUpdate: paintBar });
+
+    const seed = this.init0.seed + 1;
+    box.add(this.button(W / 2 - 150, py + PH - 42, "Continue", () => this.scene.restart({ ...this.init0, foe: this.init0.newFoe(), seed }), 140, 50));
+    box.add(this.button(W / 2, py + PH - 42, "Rematch", () => this.scene.restart({ ...this.init0, seed }), 140, 50));
+    box.add(this.button(W / 2 + 150, py + PH - 42, "Team", () => this.init0.onExit(), 140, 50));
+    this.tweens.add({ targets: box, y: 0, duration: 700, ease: "Bounce.out" });
+    if (won) this.confetti();
+  }
+
+  /** Confetti pieces falling from the top. */
+  private confetti() {
+    const cols = [0xffcf4a, 0x5ad6ff, 0xff5ad1, 0x8ee04a, 0xffffff, 0xff8a30];
+    const n = hiFx(this) ? 120 : 40;
+    for (let i = 0; i < n; i++) {
+      const p = this.add.rectangle(Math.random() * W, -20 - Math.random() * 300, 8, 14, cols[i % cols.length]).setDepth(3100).setAngle(Math.random() * 360);
+      this.tweens.add({ targets: p, y: H + 40, x: p.x + (Math.random() * 160 - 80), angle: p.angle + 360 + Math.random() * 360, scaleX: { from: 1, to: 0.3 }, duration: 2200 + Math.random() * 1600, delay: Math.random() * 600, ease: "Sine.in", onComplete: () => p.destroy() });
+    }
   }
 }
