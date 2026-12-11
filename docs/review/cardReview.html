@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critterra card review</title>
+<meta name="claude:search" content="A checklist page for reviewing every card of a card battler game. Only cards whose rules were uncertain are listed. Each card shows its card face image, the open question, class, body part, cost, attack, shield, card text and how the game engine reads its effect, with OK and Mali buttons and a textbox for the correct rule. Parchment and wood styling like a card game menu, with search, filters and a copy-all-corrections button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game studio's working checklist, warm and practical
+   IDEA: the parchment card ledger from the game's own menu
+   PICTURE: the progress tally of checked cards, then the card rows themselves
+   COLOUR and TYPE: parchment ground, wood brown bars, class colours as chips; Lilita One + Nunito
+   LAYOUT: sticky toolbar, one column of card rows, each row = facts left, verdict right */
+:root{color-scheme:light dark;--bg:light-dark(#f3e6c8,#231a12);--card:light-dark(#fffaf0,#33261a);--ink:light-dark(#3b2a1a,#f2e6d0);--mute:light-dark(#7a6248,#bfa889);--wood:light-dark(#7a4a24,#5a3518);--line:light-dark(#dcc79f,#4a3826);--ok:#3d9a4a;--bad:#d2452f;--warn:light-dark(#fff1d6,#3d2c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1{font:400 clamp(30px,4vw,44px)/1.05 "Lilita One",system-ui,sans-serif;margin:0;color:#fff4dc;text-wrap:balance}
+header{background:var(--wood);padding:22px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+header p{margin:6px 0 0;color:#f0dcb8;max-width:62ch}
+.tally{display:flex;gap:10px;flex-wrap:wrap}
+.tally div{background:#00000030;border-radius:12px;padding:8px 14px;color:#fff4dc;text-align:center;min-width:84px}
+.tally b{display:block;font:400 28px/1 "Lilita One",sans-serif}
+.tally span{font-size:13px}
+.bar{height:8px;background:#00000035;border-radius:8px;overflow:hidden;margin-top:10px;width:min(360px,100%)}
+.bar i{display:block;height:100%;background:#f7c948;width:0;transition:width .3s}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+.tools input,.tools select{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+.tools input{flex:1 1 220px}
+button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f7c948;outline-offset:2px}
+.copy{background:var(--wood);color:#fff4dc;border-color:var(--wood)}
+.save{font-size:13px;color:var(--mute);width:100%}
+main{padding:16px max(4vw,16px) 60px;display:grid;gap:12px;max-width:1240px;margin:0 auto}
+.c{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:170px minmax(0,1.4fr) minmax(0,1fr);gap:14px 20px;align-items:start}
+.pic{width:170px;aspect-ratio:210/300;border-radius:12px;display:block;cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:9;background:#000a;display:grid;place-items:center;padding:20px}
+.zoom img{max-height:92vh;max-width:92vw;width:auto;height:auto;cursor:zoom-out}
+.zoom[hidden]{display:none}
+.c.ok{border-color:var(--ok)}.c.bad{border-color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.nm{font:400 22px/1.1 "Lilita One",sans-serif}
+.chip{font-size:13px;font-weight:800;border-radius:20px;padding:2px 10px;color:#fff;white-space:nowrap}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:1px 9px;color:var(--mute);white-space:nowrap}
+.nums{display:flex;gap:8px;margin:8px 0}
+.nums span{font-weight:800;border-radius:8px;padding:2px 10px;font-size:15px;white-space:nowrap}
+.cost{background:#f7c94833}.atk{background:#f08a2c33}.shd{background:#3d9a4a33}
+.txt{margin:0 0 6px}
+.eng{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
+.eng li{margin:2px 0}
+.ask{background:var(--warn);border-left:4px solid #f0a020;border-radius:8px;padding:8px 12px;margin:8px 0 0;font-size:15px}
+.ask b{display:block;font-size:13px;color:var(--mute)}
+.diff{background:var(--warn);border-radius:8px;padding:4px 10px;font-size:14px;margin-top:6px}
+.v{display:grid;gap:8px;align-content:start}
+.btns{display:flex;gap:8px}
+.btns button{flex:1}
+.btns .on.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.btns .on.badb{background:var(--bad);border-color:var(--bad);color:#fff}
+textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;resize:vertical}
+.empty{text-align:center;color:var(--mute);padding:40px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--wood);color:#fff4dc;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+#out{width:100%;min-height:120px;display:none}
+@media(max-width:900px){.c{grid-template-columns:140px minmax(0,1fr)}.pic{width:140px}.v{grid-column:1/-1}}
+@media(max-width:520px){.c{grid-template-columns:1fr}.pic{width:180px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Critterra card review</h1>
+    <p>Ang mga card lang na hindi ako sigurado sa implementation. Basahin ang tanong sa dilaw na box, pindutin ang OK kung tama ang ginawa ko o Mali kung hindi, at isulat sa textbox ang tama.</p>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <div class="tally">
+    <div><b id="nDone">0</b><span>na-check</span></div>
+    <div><b id="nOk">0</b><span>OK</span></div>
+    <div><b id="nBad">0</b><span>Mali</span></div>
+    <div><b id="nLeft">0</b><span>natitira</span></div>
+  </div>
+</header>
+<div class="tools">
+  <input id="q" type="search" placeholder="Hanapin ang card, part o effect" aria-label="Hanapin">
+  <select id="fc" aria-label="Class"><option value="">Lahat ng class</option></select>
+  <select id="fs" aria-label="Status">
+    <option value="">Lahat ng status</option><option value="none">Hindi pa na-check</option>
+    <option value="ok">OK</option><option value="bad">Mali</option><option value="note">May sulat</option>
+  </select>
+  <button class="copy" id="copy" type="button">Kopyahin ang mga corrections</button>
+  <div class="save" id="save">Naglo-load ng mga naka-save…</div>
+  <textarea id="out" readonly aria-label="Corrections"></textarea>
+</div>
+<main id="list"></main>
+<div class="toast" id="toast"></div>
+<div class="zoom" id="zoom" hidden><img id="zoomImg" alt=""></div>
+<script>
+{
+const CARDS = [{"q":"+1 energy bawat crit ng team sa BUONG round, kasama ang crit ng Critter mismo at ang mga crit bago pa siya umatake. Tama ba, o ang crit lang pagkatapos niyang umatake?","id":"tuskJab","n":"Tusk Jab","cl":"beast","p":"horn","pn":"Tusk Horn","r":"melee","co":1,"a":90,"s":30,"t":"Gain 1 energy for every critical hit your team lands this round.","e":["Kapag nag-crit ang isang kakampi ngayong round → +1 energy sa team"],"f":"","d":[]},{"q":"\"Gain 1 energy after attacking\": binibigay ko ang energy pagkalaro ng card, kahit mamiss ang atake (Fear/Stun). Dapat ba pagkatapos lang ng tamang atake?","id":"moonsip","n":"Moonsip","cl":"beast","p":"tail","pn":"Fluffbun Tail","r":"ranged","co":0,"a":0,"s":30,"t":"Gain 1 energy after attacking.","e":["Pagkalaro ng card, bago umatake → +1 energy sa team"],"f":"","d":[]},{"q":"\"Steal 1 energy\": kapag 0 ang energy ng kalaban, wala tayong makukuha. Tama ba, o +1 pa rin sa atin?","id":"midnightPinch","n":"Midnight Pinch","cl":"beast","p":"tail","pn":"Grain Tail","r":"melee","co":1,"a":90,"s":20,"t":"When comboed, steal 1 energy from the enemy.","e":["Pagkalaro ng card, bago umatake · Kung naka-combo: 2 o higit pang card ang nilaro ng Critter na ito ngayong round (kasama ito) → Nakawin ang 1 energy ng kalaban (−1 sa kanila, +1 sa atin)"],"f":"","d":[]},{"q":"\"Acts first if any Critter is in Last Stand\": chine-check ko ito sa SIMULA lang ng round kapag inaayos ang order. Kung may pumasok sa Last Stand sa gitna ng round, hindi na siya uusad. Tama ba?","id":"rocketPounce","n":"Rocket Pounce","cl":"beast","p":"back","pn":"Panther Back","r":"melee","co":1,"a":120,"s":35,"t":"Acts first if any Critter is in Last Stand.","e":["Buong round na ito (passive, basta nilaro ang card) · Kung may kahit isang Critter (kakampi o kalaban) na nasa Last Stand → Uunahin itong umaksyon sa round, kahit mas mabagal"],"f":"","d":[]},{"q":"\"Comboed with 3 other cards\" = 4 cards lahat. Max 4 cards bawat Critter bawat round sa engine natin, kaya kailangan lahat ng 4 slot. Tama ba ang max na 4?","id":"wildHowl","n":"Wild Howl","cl":"beast","p":"tail","pn":"Husky Tail","r":"melee","co":1,"a":110,"s":30,"t":"When comboed with 3 other cards, this Critter is sure to enter Last Stand if knocked out this round.","e":["Buong round na ito (passive, basta nilaro ang card) · Kung naka-combo: 4 o higit pang card ang nilaro ng Critter na ito ngayong round (kasama ito) → Siguradong papasok sa Last Stand kapag naubos ang HP"],"f":"","d":[]},{"q":"\"200% more damage\" sa crit: ×4 ang ginawa ko (×2 crit, tapos ×2 pa). Baka ×3 lang ito (crit ×2 + 100%) o iba pa.","id":"twinFangSlash","n":"Twin Fang Slash","cl":"beast","p":"horn","pn":"Twinblade Horn","r":"melee","co":1,"a":130,"s":20,"t":"Critical hits with this card deal 200% more damage.","e":["Habang umaatake ang card na ito (binabago ang atake mismo) → Kapag nag-crit, ×2 pa sa normal na crit (normal ×2, kaya ×4 lahat)"],"f":"","d":[]},{"q":"Ang bawas na 30% max HP ay nangyayari BAGO umatake, hindi sinasalo ng shield, at pwedeng magpa-Last Stand. Tama ba ang timing at ang shield?","id":"everythingVolley","n":"Everything Volley","cl":"bird","p":"tail","pn":"Flare Tail","r":"ranged","co":0,"a":115,"s":0,"t":"After attacking, this Critter loses 30% of its max HP.","e":["Pagkatapos tumama ng card na ito sa target → Babawasan ang sariling HP ng 30% ng max HP (hindi sinasalo ng shield; pwedeng mag-Last Stand)"],"f":"","d":[]},{"q":"\"If hit while defending\": kahit anong tama sa kanya ngayong round ay magbibigay ng Fear sa sarili hanggang susunod na round. Ano ang ibig sabihin ng \"while defending\" sa Classic?","id":"puffPop","n":"Puff Pop","cl":"bird","p":"back","pn":"Balloon Crest","r":"ranged","co":0,"a":40,"s":0,"t":"Apply Fear to the target for 1 turn. If hit while defending, this Critter gets Fear until next round.","e":["Pagkatapos tumama ng card na ito sa target → Bigyan ang target ng Fear (mamimiss ang susunod na atake), 1 turn","Kapag tinamaan ng kalaban ang Critter na ito ngayong round → Bigyan ang sarili ng Fear (mamimiss ang susunod na atake) nang 1 round"],"f":"","d":[]},{"q":"\"Fear for 2 turns\": mamimiss ng target ang susunod na 2 atake niya. Ang 1 \"turn\" ba ay 1 atake, o 1 buong round?","id":"dreadChomp","n":"Dread Chomp","cl":"bug","p":"mouth","pn":"Bunny Teeth","r":"melee","co":1,"a":100,"s":35,"t":"In a chain, apply Fear to the target for 2 turns.","e":["Pagkatapos tumama ng card na ito sa target · Kung chain: may kakampi na naglaro ng card na kapareho ng class nito ngayong round → Bigyan ang target ng Fear (mamimiss ang susunod na atake), 2 turn"],"f":"","d":[]},{"q":"\"Frontline teammate\": kung ang Critter na ito mismo ang nasa pinakaharap, siya ang mahi-heal. Kasama ba ang sarili, o ibang kakampi lang?","id":"groveBlessing","n":"Grove Blessing","cl":"plant","p":"mouth","pn":"Whisper Mouth","r":"support","co":1,"a":0,"s":40,"t":"Heal the frontline teammate for 120 HP.","e":["Pagkalaro ng card, bago umatake → Heal 120 HP sa kakampi na nasa pinakaharap (hindi gumagana kapag nasa Last Stand o may Heal Block)"],"f":"","d":[]},{"q":"\"Whenever this card defends\": binibigyan ko ng Poison ang bawat umatake sa kanya ngayong round (walang limit). Tama ba, o isang beses lang?","id":"sporePuff","n":"Spore Puff","cl":"plant","p":"tail","pn":"Yam Tail","r":"ranged","co":1,"a":20,"s":20,"t":"Apply Poison whenever this card attacks or defends.","e":["Pagkatapos tumama ng card na ito sa target → Bigyan ang target ng Poison (−2 HP bawat stack pagkatapos ng bawat aksyon, buong laro hanggang matanggal ng cleanse), 1 stack hanggang magamit o matanggal","Kapag tinamaan ng kalaban ang Critter na ito ngayong round → Bigyan ang Critter na umatake sa kanya ng Poison (−2 HP bawat stack pagkatapos ng bawat aksyon, buong laro hanggang matanggal ng cleanse), 1 stack hanggang magamit o matanggal"],"f":"","d":[]},{"q":"Pareho: kapag siya ang nasa harap, sarili niya ang malilinis ng debuff. Tama ba?","id":"morningDew","n":"Morning Dew","cl":"plant","p":"back","pn":"Mint Leaves","r":"support","co":0,"a":0,"s":30,"t":"Remove all debuffs from the frontline teammate.","e":["Pagkalaro ng card, bago umatake → Tanggalin ang lahat ng debuff ng kakampi na nasa pinakaharap"],"f":"","d":[]},{"q":"Pareho sa Grove Blessing: kapag siya ang nasa harap, sarili niya ang mahi-heal ng 270. Tama ba?","id":"honeyFeast","n":"Honey Feast","cl":"plant","p":"horn","pn":"Cake Horn","r":"support","co":2,"a":0,"s":40,"t":"Heal the frontline teammate for 270 HP.","e":["Pagkalaro ng card, bago umatake → Heal 270 HP sa kakampi na nasa pinakaharap (hindi gumagana kapag nasa Last Stand o may Heal Block)"],"f":"","d":[]},{"q":"\"Regain 20 shield every turn\": +20 shield pagkatapos ng BAWAT aksyon ng kahit sinong Critter (hanggang 6+ beses bawat round). Baka dapat bawat aksyon lang ng Critter na ito, o isang beses bawat round.","id":"regrowScales","n":"Regrow Scales","cl":"reptile","p":"horn","pn":"Knobby Horn","r":"melee","co":1,"a":90,"s":30,"t":"Regain 20 shield every turn.","e":["Pagkatapos ng bawat aksyon ng kahit sinong Critter ngayong round → +20 shield sa sarili"],"f":"","d":[]},{"q":"Coral parts: binibilang ko ang mga card na \"coral\" family (ito at Reef Bloom lang), kaya max 2 parts. Ilan ba talaga ang Coral parts sa Classic at alin?","id":"reefGarden","n":"Reef Garden","cl":"aquatic","p":"horn","pn":"Coral Horn","r":"ranged","co":1,"a":75,"s":30,"t":"Each hit restores 50 HP for every Coral part this Critter has.","e":["Pagkatapos tumama ng card na ito sa target → Heal 50 HP sa sarili bawat \"coral\" part ng Critter (hindi gumagana kapag nasa Last Stand o may Heal Block)"],"f":"coral","d":[]},{"q":"Pareho sa Reef Garden: max 2 Coral parts (horn at back) ang nabibilang. Tama ba?","id":"reefBloom","n":"Reef Bloom","cl":"aquatic","p":"back","pn":"Coral Back","r":"melee","co":1,"a":75,"s":30,"t":"Each hit restores 50 HP for every Coral part this Critter has.","e":["Pagkatapos tumama ng card na ito sa target → Heal 50 HP sa sarili bawat \"coral\" part ng Critter (hindi gumagana kapag nasa Last Stand o may Heal Block)"],"f":"coral","d":[]}];
+const CLS = {beast:"#f2a93b",bird:"#ff8fb3",aquatic:"#3fb8d8",plant:"#6cc04a",bug:"#e0503c",reptile:"#a368d6",mech:"#8a9aa8",dawn:"#a7c6f2",dusk:"#2f9e9e"};
+const PART = {horn:"Horn",mouth:"Mouth",back:"Back",tail:"Tail"};
+const LS = "critterraCardReview";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let state = {};
+try { state = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { state = {}; }
+let db = null;
+const $ = id => document.getElementById(id);
+const list = $("list");
+
+for (const k of Object.keys(CLS)) if (CARDS.some(c => c.cl === k)) $("fc").insertAdjacentHTML("beforeend", `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`);
+
+list.innerHTML = CARDS.map(c => `
+<article class="c" id="card-${esc(c.id)}" data-id="${esc(c.id)}">
+  <img class="pic" src="cards/${esc(c.id)}.webp" alt="${esc(c.n)} card" loading="lazy" width="170" height="243">
+  <div>
+    <div class="top">
+      <span class="nm">${esc(c.n)}</span>
+      <span class="chip" style="background:${CLS[c.cl] || "#888"}">${esc(c.cl)}</span>
+      <span class="tag">${esc(PART[c.p] || c.p)} · ${esc(c.pn)}</span>
+      <span class="tag">${esc(c.r)}</span>
+      ${c.f ? `<span class="tag">family: ${esc(c.f)}</span>` : ""}
+    </div>
+    <div class="nums"><span class="cost">Cost ${c.co}</span><span class="atk">Attack ${c.a}</span><span class="shd">Shield ${c.s}</span></div>
+    <p class="txt">${esc(c.t || "Walang effect.")}</p>
+    ${c.e.length ? `<ul class="eng">${c.e.map(x => `<li>Engine: ${esc(x)}</li>`).join("")}</ul>` : ""}
+    <p class="ask"><b>Hindi ako sigurado dito</b>${esc(c.q)}</p>
+    ${c.d.length ? `<div class="diff">Iba sa official: ${esc(c.d.join(", "))}</div>` : ""}
+  </div>
+  <div class="v">
+    <div class="btns">
+      <button type="button" class="okb" data-s="ok">OK</button>
+      <button type="button" class="badb" data-s="bad">Mali</button>
+    </div>
+    <textarea placeholder="Ano ang tama? (optional)" aria-label="Correction para sa ${esc(c.n)}"></textarea>
+  </div>
+</article>`).join("");
+
+function paint(id) {
+  const el = $("card-" + id); if (!el) return;
+  const r = state[id] || {};
+  el.classList.toggle("ok", r.status === "ok");
+  el.classList.toggle("bad", r.status === "bad");
+  for (const b of el.querySelectorAll(".btns button")) b.classList.toggle("on", b.dataset.s === r.status);
+  const ta = el.querySelector("textarea");
+  if (document.activeElement !== ta && ta.value !== (r.note || "")) ta.value = r.note || "";
+}
+function tally() {
+  const v = CARDS.map(c => state[c.id] || {});
+  const ok = v.filter(r => r.status === "ok").length, bad = v.filter(r => r.status === "bad").length;
+  $("nDone").textContent = ok + bad; $("nOk").textContent = ok; $("nBad").textContent = bad;
+  $("nLeft").textContent = CARDS.length - ok - bad;
+  $("bar").style.width = ((ok + bad) / CARDS.length * 100) + "%";
+}
+function filter() {
+  const q = $("q").value.trim().toLowerCase(), fc = $("fc").value, fs = $("fs").value;
+  let shown = 0;
+  for (const c of CARDS) {
+    const r = state[c.id] || {};
+    const hay = [c.n, c.cl, c.p, c.pn, c.r, c.t, c.f, ...c.e].join(" ").toLowerCase();
+    const okS = !fs || (fs === "none" ? !r.status : fs === "note" ? !!(r.note || "").trim() : r.status === fs);
+    const show = (!q || hay.includes(q)) && (!fc || c.cl === fc) && okS;
+    $("card-" + c.id).hidden = !show; if (show) shown++;
+  }
+  let e = $("empty");
+  if (!shown && !e) list.insertAdjacentHTML("beforeend", `<p class="empty" id="empty">Walang card na tugma sa filter.</p>`);
+  if (shown && e) e.remove();
+}
+const timers = {};
+function save(id) {
+  try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  if (!db) return;
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => {
+    const r = state[id] || {};
+    db.doc("reviews/" + id).set({ status: r.status || "", note: r.note || "", at: Date.now() })
+      .then(() => { $("save").textContent = "Naka-save sa cloud. Mababasa ito ni Claude."; })
+      .catch(() => { $("save").textContent = "Hindi na-save sa cloud. Naka-save pa rin sa browser na ito."; });
+  }, 600);
+}
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
+
+list.addEventListener("click", ev => {
+  const pic = ev.target.closest(".pic");
+  if (pic) { $("zoomImg").src = pic.src; $("zoomImg").alt = pic.alt; $("zoom").hidden = false; return; }
+  const b = ev.target.closest(".btns button"); if (!b) return;
+  const id = b.closest(".c").dataset.id;
+  const r = state[id] = { ...(state[id] || {}) };
+  r.status = r.status === b.dataset.s ? "" : b.dataset.s;
+  paint(id); tally(); save(id);
+});
+list.addEventListener("input", ev => {
+  if (ev.target.tagName !== "TEXTAREA") return;
+  const id = ev.target.closest(".c").dataset.id;
+  state[id] = { ...(state[id] || {}), note: ev.target.value };
+  save(id);
+});
+$("zoom").addEventListener("click", () => { $("zoom").hidden = true; });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") $("zoom").hidden = true; });
+for (const id of ["q", "fc", "fs"]) $(id).addEventListener("input", filter);
+$("copy").addEventListener("click", async () => {
+  const lines = CARDS.filter(c => { const r = state[c.id] || {}; return r.status === "bad" || (r.note || "").trim(); })
+    .map(c => { const r = state[c.id]; return `${c.n} (${c.id}): ${r.status === "bad" ? "MALI" : r.status === "ok" ? "OK" : "?"}${(r.note || "").trim() ? " | " + r.note.trim() : ""}`; });
+  const text = lines.length ? lines.join("\n") : "Wala pang Mali o sulat.";
+  try { await navigator.clipboard.writeText(text); toast("Nakopya na. I-paste mo kay Claude."); }
+  catch (e) { const o = $("out"); o.style.display = "block"; o.value = text; o.select(); toast("I-copy mula sa box sa itaas."); }
+});
+
+CARDS.forEach(c => paint(c.id)); tally(); filter();
+$("save").textContent = "Naka-save sa browser na ito.";
+
+(async () => {
+  try {
+    db = window.claude && await window.claude.use("db");
+  } catch (e) { db = null; }
+  if (!db) { $("save").textContent = "Naka-save sa browser na ito lang. Gamitin ang Kopyahin para maipasa kay Claude."; return; }
+  const t = setTimeout(() => { $("save").textContent = "Mabagal ang cloud. Naka-save pa rin sa browser na ito."; }, 10000);
+  db.collection("reviews").onSnapshot(snap => {
+    clearTimeout(t);
+    for (const d of snap.docs) {
+      const v = d.data(), id = d.id;
+      const local = state[id] || {};
+      if (timers[id] && document.activeElement && document.activeElement.closest && document.activeElement.closest("#card-" + CSS.escape(id))) continue;
+      state[id] = { ...local, status: v.status || "", note: v.note || "" };
+      paint(id);
+    }
+    tally(); filter();
+    $("save").textContent = "Naka-save sa cloud. Mababasa ito ni Claude.";
+  }, () => { clearTimeout(t); $("save").textContent = "Hindi maabot ang cloud. Naka-save sa browser na ito."; });
+})();
+}
+</script>
+</body>
+</html>

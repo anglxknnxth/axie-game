@@ -2,12 +2,17 @@
   "name": "card-battler",
   "private": true,
   "type": "module",
-  "workspaces": ["engine", "client"],
+  "workspaces": [
+    "engine",
+    "client"
+  ],
   "scripts": {
     "dev": "npm run dev -w client",
     "build": "npm run build -w client",
     "test": "npm test -w engine",
-    "typecheck": "tsc -p engine --noEmit && tsc -p client --noEmit"
+    "typecheck": "tsc -p engine --noEmit && tsc -p client --noEmit",
+    "sim": "npm run sim -w engine --",
+    "balance": "npm run balance -w engine --"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

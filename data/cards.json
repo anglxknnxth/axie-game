@@ -1,0 +1,3582 @@
+{
+  "version": 1,
+  "count": 132,
+  "cards": [
+    {
+      "id": "somersault",
+      "name": "Somersault",
+      "class": "beast",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Arched Horn",
+      "range": "melee",
+      "text": "When comboed, gain Speed+ for 2 rounds.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "speedUp",
+                "to": "self",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twigRush",
+      "name": "Twig Rush",
+      "class": "beast",
+      "cost": 1,
+      "attack": 100,
+      "shield": 0,
+      "part": "horn",
+      "partName": "Sapling Antler",
+      "range": "melee",
+      "text": "Guaranteed critical hit if this Critter acts first.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "actsFirst": true
+            }
+          ],
+          "do": [
+            {
+              "guaranteedCrit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "doomBrand",
+      "name": "Doom Brand",
+      "class": "beast",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Smooch Lips",
+      "range": "ranged",
+      "text": "If this Critter's HP is below 30%, apply Lethal to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "selfHpBelow": 0.3
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "lethal",
+                "to": "target"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "burrowLeap",
+      "name": "Burrow Leap",
+      "class": "beast",
+      "cost": 1,
+      "attack": 50,
+      "shield": 25,
+      "part": "tail",
+      "partName": "Hamster Tail",
+      "range": "melee",
+      "text": "Skip the closest enemy if 2 or more enemies remain.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "enemiesAtLeast": 2
+            }
+          ],
+          "do": [
+            {
+              "target": "skipClosest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rabbitKnife",
+      "name": "Rabbit Knife",
+      "class": "beast",
+      "cost": 1,
+      "attack": 115,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Jackrabbit Tail",
+      "range": "ranged",
+      "text": "Draw a card if this Critter acts first this round.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "actsFirst": true
+            }
+          ],
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "championsPrize",
+      "name": "Champion's Prize",
+      "class": "beast",
+      "cost": 0,
+      "attack": 55,
+      "shield": 0,
+      "part": "back",
+      "partName": "Valor Mane",
+      "range": "melee",
+      "text": "Draw a card when hitting an Aquatic, Bird or Dawn enemy.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "targetClass": [
+                "aquatic",
+                "bird",
+                "dawn"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuskJab",
+      "name": "Tusk Jab",
+      "class": "beast",
+      "cost": 1,
+      "attack": 90,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Tusk Horn",
+      "range": "melee",
+      "text": "Gain 1 energy for every critical hit your team lands this round.",
+      "effects": [
+        {
+          "on": "teamCrit",
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pompomToss",
+      "name": "Pompom Toss",
+      "class": "beast",
+      "cost": 1,
+      "attack": 40,
+      "shield": 30,
+      "part": "back",
+      "partName": "Fuzzball Back",
+      "range": "ranged",
+      "text": "Strikes 3 times.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "strikes": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moonsip",
+      "name": "Moonsip",
+      "class": "beast",
+      "cost": 0,
+      "attack": 0,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Fluffbun Tail",
+      "range": "ranged",
+      "text": "Gain 1 energy after attacking.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cheerBrigade",
+      "name": "Cheer Brigade",
+      "class": "beast",
+      "cost": 1,
+      "attack": 90,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Jolly Horn",
+      "range": "melee",
+      "text": "When comboed, this card gives 20% more shield.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "pct": 0.2,
+                "of": "card",
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "midnightPinch",
+      "name": "Midnight Pinch",
+      "class": "beast",
+      "cost": 1,
+      "attack": 90,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Grain Tail",
+      "range": "melee",
+      "text": "When comboed, steal 1 energy from the enemy.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "stealEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rocketPounce",
+      "name": "Rocket Pounce",
+      "class": "beast",
+      "cost": 1,
+      "attack": 120,
+      "shield": 35,
+      "part": "back",
+      "partName": "Panther Back",
+      "range": "melee",
+      "text": "Acts first if any Critter is in Last Stand.",
+      "effects": [
+        {
+          "on": "round",
+          "if": [
+            {
+              "anyLastStand": true
+            }
+          ],
+          "do": [
+            {
+              "actFirst": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shellCracker",
+      "name": "Shell Cracker",
+      "class": "beast",
+      "cost": 1,
+      "attack": 105,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Nutcrusher Jaw",
+      "range": "melee",
+      "family": "nutcrusher",
+      "text": "Deal 120% damage when comboed with another Nutcrusher card.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "comboWith": {
+                "family": "nutcrusher",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shellPelt",
+      "name": "Shell Pelt",
+      "class": "beast",
+      "cost": 1,
+      "attack": 105,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Nutcrusher Tail",
+      "range": "ranged",
+      "family": "nutcrusher",
+      "text": "Deal 120% damage when comboed with another Nutcrusher card.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "comboWith": {
+                "family": "nutcrusher",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shrillYip",
+      "name": "Shrill Yip",
+      "class": "beast",
+      "cost": 1,
+      "attack": 85,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Howler Snout",
+      "range": "ranged",
+      "text": "Destroy 1 of the enemy's energy.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "destroyEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wildHowl",
+      "name": "Wild Howl",
+      "class": "beast",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Husky Tail",
+      "range": "melee",
+      "text": "When comboed with 3 other cards, this Critter is sure to enter Last Stand if knocked out this round.",
+      "effects": [
+        {
+          "on": "round",
+          "if": [
+            {
+              "combo": 4
+            }
+          ],
+          "do": [
+            {
+              "guaranteedLastStand": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paybackShot",
+      "name": "Payback Shot",
+      "class": "beast",
+      "cost": 1,
+      "attack": 120,
+      "shield": 25,
+      "part": "back",
+      "partName": "Quiver Back",
+      "range": "ranged",
+      "text": "Deal 200% damage while this Critter is in Last Stand.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfLastStand": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pepUp",
+      "name": "Pep Up",
+      "class": "beast",
+      "cost": 0,
+      "attack": 0,
+      "shield": 20,
+      "part": "mouth",
+      "partName": "Proud Grin",
+      "range": "support",
+      "text": "Give the team Speed+ and Morale+ for 2 rounds.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "status": {
+                "id": "speedUp",
+                "to": "team",
+                "rounds": 2
+              }
+            },
+            {
+              "status": {
+                "id": "moraleUp",
+                "to": "team",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "duelistsStrike",
+      "name": "Duelist's Strike",
+      "class": "beast",
+      "cost": 1,
+      "attack": 80,
+      "shield": 20,
+      "part": "back",
+      "partName": "Wanderer Sash",
+      "range": "melee",
+      "text": "Guaranteed critical hit when comboed with at least 2 other cards.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 3
+            }
+          ],
+          "do": [
+            {
+              "guaranteedCrit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twinFangSlash",
+      "name": "Twin Fang Slash",
+      "class": "beast",
+      "cost": 1,
+      "attack": 130,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Twinblade Horn",
+      "range": "melee",
+      "text": "Critical hits with this card deal 200% more damage.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "critDamage": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "candyCharge",
+      "name": "Candy Charge",
+      "class": "beast",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Wafer Horn",
+      "range": "melee",
+      "text": "This Critter gets Aroma until next round.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "status": {
+                "id": "aroma",
+                "to": "self",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lumberjackSwing",
+      "name": "Lumberjack Swing",
+      "class": "beast",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "part": "back",
+      "partName": "Log Pack",
+      "range": "melee",
+      "text": "Stun a Plant or Reptile attacker that hits this Critter. Once per round.",
+      "effects": [
+        {
+          "on": "struck",
+          "if": [
+            {
+              "attackerClass": [
+                "plant",
+                "reptile"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "stun",
+                "to": "attacker"
+              }
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "skyFleet",
+      "name": "Sky Fleet",
+      "class": "bird",
+      "cost": 1,
+      "attack": 125,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Bugle Crest",
+      "range": "melee",
+      "family": "jet",
+      "text": "Deal 120% damage when chained with another Jet card.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "chainWith": {
+                "family": "jet",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everythingVolley",
+      "name": "Everything Volley",
+      "class": "bird",
+      "cost": 0,
+      "attack": 115,
+      "shield": 0,
+      "part": "tail",
+      "partName": "Flare Tail",
+      "range": "ranged",
+      "text": "After attacking, this Critter loses 30% of its max HP.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "selfDamage": {
+                "maxHpPct": 0.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "puffPop",
+      "name": "Puff Pop",
+      "class": "bird",
+      "cost": 0,
+      "attack": 40,
+      "shield": 0,
+      "part": "back",
+      "partName": "Balloon Crest",
+      "range": "ranged",
+      "text": "Apply Fear to the target for 1 turn. If hit while defending, this Critter gets Fear until next round.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "fear",
+                "to": "target",
+                "turns": 1
+              }
+            }
+          ]
+        },
+        {
+          "on": "struck",
+          "do": [
+            {
+              "status": {
+                "id": "fear",
+                "to": "self",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hushMoney",
+      "name": "Hush Money",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "back",
+      "partName": "Courier Wing",
+      "range": "ranged",
+      "text": "Move all of this Critter's debuffs to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "transferDebuffs": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dawnCrow",
+      "name": "Dawn Crow",
+      "class": "bird",
+      "cost": 0,
+      "attack": 0,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Comb Crest",
+      "range": "ranged",
+      "text": "Give the whole team Attack+.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "status": {
+                "id": "attackUp",
+                "to": "team"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chillGust",
+      "name": "Chill Gust",
+      "class": "bird",
+      "cost": 1,
+      "attack": 125,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Paper Fan Tail",
+      "range": "ranged",
+      "text": "Apply Chill to the target for 4 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "chill",
+                "to": "target",
+                "rounds": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadowDive",
+      "name": "Shadow Dive",
+      "class": "bird",
+      "cost": 1,
+      "attack": 30,
+      "shield": 0,
+      "part": "mouth",
+      "partName": "Owlet Beak",
+      "range": "melee",
+      "text": "Targets the fastest enemy.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "target": "fastest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "firstPeck",
+      "name": "First Peck",
+      "class": "bird",
+      "cost": 1,
+      "attack": 110,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Swift Tail",
+      "range": "ranged",
+      "text": "Deal 120% damage if this Critter acts first.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "actsFirst": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eggGrenade",
+      "name": "Egg Grenade",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 10,
+      "part": "horn",
+      "partName": "Eggshell Cap",
+      "range": "ranged",
+      "text": "This Critter gets Aroma until next round.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "status": {
+                "id": "aroma",
+                "to": "self",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plumeLunge",
+      "name": "Plume Lunge",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Quill Horn",
+      "range": "melee",
+      "family": "lunge",
+      "text": "Deal 120% damage when chained with another Lunge card.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "chainWith": {
+                "family": "lunge",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crownShot",
+      "name": "Crown Shot",
+      "class": "bird",
+      "cost": 1,
+      "attack": 135,
+      "shield": 0,
+      "part": "horn",
+      "partName": "Falcon Crest",
+      "range": "ranged",
+      "text": "Disable the target's horn cards next round.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "disable": {
+                "what": "horn",
+                "to": "target",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heartsplit",
+      "name": "Heartsplit",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "back",
+      "partName": "Cupid Wing",
+      "range": "ranged",
+      "text": "Apply Chill to the target for 4 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "chill",
+                "to": "target",
+                "rounds": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "badSign",
+      "name": "Bad Sign",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "back",
+      "partName": "Omen Wing",
+      "range": "ranged",
+      "text": "Apply Jinx to the target for 4 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "jinx",
+                "to": "target",
+                "rounds": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bugCatcher",
+      "name": "Bug Catcher",
+      "class": "bird",
+      "cost": 1,
+      "attack": 130,
+      "shield": 20,
+      "part": "mouth",
+      "partName": "Hooked Beak",
+      "range": "melee",
+      "text": "Targets a Bug enemy if this Critter's HP is below 50%.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfHpBelow": 0.5
+            }
+          ],
+          "do": [
+            {
+              "target": {
+                "class": "bug"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fishingHeron",
+      "name": "Fishing Heron",
+      "class": "bird",
+      "cost": 1,
+      "attack": 130,
+      "shield": 10,
+      "part": "back",
+      "partName": "Diver Wing",
+      "range": "melee",
+      "text": "Targets an Aquatic enemy if this Critter's HP is below 50%.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfHpBelow": 0.5
+            }
+          ],
+          "do": [
+            {
+              "target": {
+                "class": "aquatic"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "truceNote",
+      "name": "Truce Note",
+      "class": "bird",
+      "cost": 1,
+      "attack": 120,
+      "shield": 25,
+      "part": "mouth",
+      "partName": "Olive Beak",
+      "range": "melee",
+      "text": "Apply Attack- to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "attackDown",
+                "to": "target"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fluffBash",
+      "name": "Fluff Bash",
+      "class": "bird",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Puffy Tail",
+      "range": "melee",
+      "text": "Skips enemies that are in Last Stand.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "target": "skipLastStand"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recklessQuill",
+      "name": "Reckless Quill",
+      "class": "bird",
+      "cost": 1,
+      "attack": 150,
+      "shield": 0,
+      "part": "tail",
+      "partName": "Lone Plume Tail",
+      "range": "ranged",
+      "text": "After attacking, this Critter gets 2 Attack-.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "attackDown",
+                "to": "self",
+                "stacks": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cleverShot",
+      "name": "Clever Shot",
+      "class": "bird",
+      "cost": 1,
+      "attack": 40,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Sharpshooter Crest",
+      "range": "ranged",
+      "text": "Skip the closest enemy if 2 or more enemies remain.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "enemiesAtLeast": 2
+            }
+          ],
+          "do": [
+            {
+              "target": "skipClosest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lullaby",
+      "name": "Lullaby",
+      "class": "bird",
+      "cost": 1,
+      "attack": 60,
+      "shield": 0,
+      "part": "mouth",
+      "partName": "Songbird Beak",
+      "range": "ranged",
+      "text": "Ignores shield. Apply Sleep to the target.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "ignoreShield": true
+            }
+          ]
+        },
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "sleep",
+                "to": "target"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scrapArmor",
+      "name": "Scrap Armor",
+      "class": "bird",
+      "cost": 1,
+      "attack": 105,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Fan Tail",
+      "range": "melee",
+      "text": "+20% shield from this card for each debuff on this Critter.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "shield": {
+                "pct": 0.2,
+                "of": "card",
+                "to": "self",
+                "per": "selfDebuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flurryPeck",
+      "name": "Flurry Peck",
+      "class": "bird",
+      "cost": 0,
+      "attack": 40,
+      "shield": 10,
+      "part": "back",
+      "partName": "Tri-Plume Back",
+      "range": "ranged",
+      "text": "Attacks twice if this Critter has any debuff.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfDebuffed": true
+            }
+          ],
+          "do": [
+            {
+              "strikes": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "itchAttack",
+      "name": "Itch Attack",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Spiny Larva",
+      "range": "melee",
+      "text": "Deal 130% damage to debuffed enemies.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "target": "debuffed"
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numbLure",
+      "name": "Numb Lure",
+      "class": "bug",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Bait Tail",
+      "range": "melee",
+      "text": "Stun an Aquatic or Bird attacker that hits this Critter. Once per round.",
+      "effects": [
+        {
+          "on": "struck",
+          "if": [
+            {
+              "attackerClass": [
+                "aquatic",
+                "bird"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "stun",
+                "to": "attacker"
+              }
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "barbJab",
+      "name": "Barb Jab",
+      "class": "bug",
+      "cost": 1,
+      "attack": 90,
+      "shield": 40,
+      "part": "back",
+      "partName": "Barbed Grub",
+      "range": "ranged",
+      "text": "In a chain, apply 2 Poison to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "chain": true
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "poison",
+                "to": "target",
+                "stacks": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leechSip",
+      "name": "Leech Sip",
+      "class": "bug",
+      "cost": 1,
+      "attack": 80,
+      "shield": 40,
+      "part": "mouth",
+      "partName": "Leech Mouth",
+      "range": "melee",
+      "text": "Heal this Critter by the damage dealt.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "lifesteal": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "droneBuzz",
+      "name": "Drone Buzz",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 45,
+      "part": "back",
+      "partName": "Buzz Wings",
+      "range": "ranged",
+      "text": "Apply Attack- to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "attackDown",
+                "to": "target"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "antennaPing",
+      "name": "Antenna Ping",
+      "class": "bug",
+      "cost": 1,
+      "attack": 90,
+      "shield": 35,
+      "part": "horn",
+      "partName": "Feeler Horn",
+      "range": "ranged",
+      "family": "ping",
+      "text": "When chained with another Ping card, steal 1 energy from the enemy.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "chainWith": {
+                "family": "ping",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "stealEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "squashSwat",
+      "name": "Squash Swat",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 55,
+      "part": "back",
+      "partName": "Slipper Shell",
+      "range": "melee",
+      "text": "Deal 150% damage to Bug enemies.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "targetClass": [
+                "bug"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wingGust",
+      "name": "Wing Gust",
+      "class": "bug",
+      "cost": 0,
+      "attack": 10,
+      "shield": 30,
+      "part": "back",
+      "partName": "Gauze Wings",
+      "range": "ranged",
+      "text": "Apply Fragile to the target for 2 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "fragile",
+                "to": "target",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stinkCloud",
+      "name": "Stink Cloud",
+      "class": "bug",
+      "cost": 1,
+      "attack": 60,
+      "shield": 60,
+      "part": "tail",
+      "partName": "Acid Ant Tail",
+      "range": "melee",
+      "text": "Apply Stench to the target for 3 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "stench",
+                "to": "target",
+                "rounds": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shellHop",
+      "name": "Shell Hop",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 25,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Cricket Tail",
+      "range": "melee",
+      "text": "Targets the furthest enemy.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "target": "furthest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leafDisguise",
+      "name": "Leaf Disguise",
+      "class": "bug",
+      "cost": 0,
+      "attack": 20,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Leafy Feelers",
+      "range": "melee",
+      "text": "Gain 1 energy when comboed with a Plant card.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "comboWith": {
+                "class": "plant",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pincerCrush",
+      "name": "Pincer Crush",
+      "class": "bug",
+      "cost": 1,
+      "attack": 120,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Plier Horn",
+      "range": "melee",
+      "text": "Deal 130% damage to shielded enemies.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "target": "shielded"
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grubBurst",
+      "name": "Grub Burst",
+      "class": "bug",
+      "cost": 0,
+      "attack": 65,
+      "shield": 0,
+      "part": "tail",
+      "partName": "Grub Tail",
+      "range": "melee",
+      "text": "Deal 200% damage during Last Stand, then this Critter's Last Stand ends.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfLastStand": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 2
+            }
+          ]
+        },
+        {
+          "on": "hit",
+          "if": [
+            {
+              "selfLastStand": true
+            }
+          ],
+          "do": [
+            {
+              "endLastStand": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grubAmbush",
+      "name": "Grub Ambush",
+      "class": "bug",
+      "cost": 1,
+      "attack": 120,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Crawler Horn",
+      "range": "ranged",
+      "text": "Apply Fear to shielded enemies.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "target": "shielded"
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "fear",
+                "to": "target",
+                "turns": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "miteNip",
+      "name": "Mite Nip",
+      "class": "bug",
+      "cost": 0,
+      "attack": 30,
+      "shield": 0,
+      "part": "mouth",
+      "partName": "Mite Mandibles",
+      "range": "melee",
+      "text": "Deal 200% damage when comboed.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "damage": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numbingOoze",
+      "name": "Numbing Ooze",
+      "class": "bug",
+      "cost": 1,
+      "attack": 30,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Pebble Ant Tail",
+      "range": "ranged",
+      "text": "When comboed, disable the target's melee cards next round.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "disable": {
+                "what": "melee",
+                "to": "target",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beetleHex",
+      "name": "Beetle Hex",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 45,
+      "part": "back",
+      "partName": "Scarab Shell",
+      "range": "ranged",
+      "text": "The target cannot be healed for 2 rounds. This cannot be removed.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "healBlock",
+                "to": "target",
+                "rounds": 2,
+                "locked": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gumTrap",
+      "name": "Gum Trap",
+      "class": "bug",
+      "cost": 1,
+      "attack": 40,
+      "shield": 60,
+      "part": "back",
+      "partName": "Slug Shell",
+      "range": "melee",
+      "text": "Stun the attacker that breaks this Critter's shield. Once per round.",
+      "effects": [
+        {
+          "on": "shieldBreak",
+          "do": [
+            {
+              "status": {
+                "id": "stun",
+                "to": "attacker"
+              }
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "ripClaw",
+      "name": "Rip Claw",
+      "class": "bug",
+      "cost": 0,
+      "attack": 20,
+      "shield": 0,
+      "part": "mouth",
+      "partName": "Pinch Mouth",
+      "range": "melee",
+      "text": "When comboed, discard 1 random card from the enemy's hand.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "discardEnemy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gulp",
+      "name": "Gulp",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 90,
+      "shield": 25,
+      "part": "mouth",
+      "partName": "Gulper Mouth",
+      "range": "melee",
+      "text": "Heal this Critter by the damage dealt.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "lifesteal": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dreadChomp",
+      "name": "Dread Chomp",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 35,
+      "part": "mouth",
+      "partName": "Bunny Teeth",
+      "range": "melee",
+      "text": "In a chain, apply Fear to the target for 2 turns.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "chain": true
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "fear",
+                "to": "target",
+                "turns": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thirdEyeGlare",
+      "name": "Third Eye Glare",
+      "class": "bug",
+      "cost": 1,
+      "attack": 100,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Eye Stalk",
+      "range": "ranged",
+      "text": "When comboed, discard 1 random card from the enemy's hand.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "discardEnemy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twinSting",
+      "name": "Twin Sting",
+      "class": "bug",
+      "cost": 0,
+      "attack": 35,
+      "shield": 0,
+      "part": "tail",
+      "partName": "Twin Stinger",
+      "range": "ranged",
+      "text": "Attacks twice when comboed.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "strikes": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raindropWard",
+      "name": "Raindrop Ward",
+      "class": "plant",
+      "cost": 1,
+      "attack": 70,
+      "shield": 90,
+      "part": "tail",
+      "partName": "Spud Leaf",
+      "range": "melee",
+      "text": "Aquatic Critters cannot target this Critter while it has teammates.",
+      "effects": [
+        {
+          "on": "round",
+          "if": [
+            {
+              "hasTeammates": true
+            }
+          ],
+          "do": [
+            {
+              "untargetableBy": [
+                "aquatic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waterStore",
+      "name": "Water Store",
+      "class": "plant",
+      "cost": 1,
+      "attack": 40,
+      "shield": 90,
+      "part": "back",
+      "partName": "Sprinkler Can",
+      "range": "ranged",
+      "text": "Gain 1 energy when hit by an Aquatic card.",
+      "effects": [
+        {
+          "on": "struck",
+          "if": [
+            {
+              "attackerClass": [
+                "aquatic"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bambooTroop",
+      "name": "Bamboo Troop",
+      "class": "plant",
+      "cost": 1,
+      "attack": 90,
+      "shield": 50,
+      "part": "horn",
+      "partName": "Bamboo Sprout",
+      "range": "melee",
+      "text": "Deal 120% damage when played in a chain.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "chain": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rootMallet",
+      "name": "Root Mallet",
+      "class": "plant",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "part": "tail",
+      "partName": "Carrot Tail",
+      "range": "melee",
+      "text": "Gain 1 energy when this Critter's shield breaks. Once per round.",
+      "effects": [
+        {
+          "on": "shieldBreak",
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "reedWhip",
+      "name": "Reed Whip",
+      "class": "plant",
+      "cost": 0,
+      "attack": 10,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Reed Tail",
+      "range": "melee",
+      "text": "Draw a card when hit by a Beast, Bug or Mech card.",
+      "effects": [
+        {
+          "on": "struck",
+          "if": [
+            {
+              "attackerClass": [
+                "beast",
+                "bug",
+                "mech"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "freshBloom",
+      "name": "Fresh Bloom",
+      "class": "plant",
+      "cost": 0,
+      "attack": 0,
+      "shield": 30,
+      "part": "back",
+      "partName": "Blossom",
+      "range": "support",
+      "alwaysWorks": true,
+      "text": "Remove all debuffs from this Critter. Works even while Stunned or Feared.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "cleanse": "self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sapBite",
+      "name": "Sap Bite",
+      "class": "plant",
+      "cost": 1,
+      "attack": 60,
+      "shield": 60,
+      "part": "mouth",
+      "partName": "Flytrap Mouth",
+      "range": "melee",
+      "text": "Heal this Critter by the damage dealt.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "lifesteal": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groveBlessing",
+      "name": "Grove Blessing",
+      "class": "plant",
+      "cost": 1,
+      "attack": 0,
+      "shield": 40,
+      "part": "mouth",
+      "partName": "Whisper Mouth",
+      "range": "support",
+      "text": "Heal the frontline teammate for 120 HP.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "heal": {
+                "amount": 120,
+                "to": "frontline"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sporePuff",
+      "name": "Spore Puff",
+      "class": "plant",
+      "cost": 1,
+      "attack": 20,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Yam Tail",
+      "range": "ranged",
+      "text": "Apply Poison whenever this card attacks or defends.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "poison",
+                "to": "target",
+                "stacks": 1
+              }
+            }
+          ]
+        },
+        {
+          "on": "struck",
+          "do": [
+            {
+              "status": {
+                "id": "poison",
+                "to": "attacker",
+                "stacks": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soothingPetal",
+      "name": "Soothing Petal",
+      "class": "plant",
+      "cost": 1,
+      "attack": 0,
+      "shield": 50,
+      "part": "horn",
+      "partName": "Petal Bud",
+      "range": "support",
+      "text": "Heal this Critter for 120 HP.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "heal": {
+                "amount": 120,
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "onionTears",
+      "name": "Onion Tears",
+      "class": "plant",
+      "cost": 1,
+      "attack": 60,
+      "shield": 80,
+      "part": "tail",
+      "partName": "Scallion Tail",
+      "range": "melee",
+      "text": "When hit, disable the attacker's ranged cards next round.",
+      "effects": [
+        {
+          "on": "struck",
+          "do": [
+            {
+              "disable": {
+                "what": "ranged",
+                "to": "attacker",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "harvestGourd",
+      "name": "Harvest Gourd",
+      "class": "plant",
+      "cost": 1,
+      "attack": 0,
+      "shield": 130,
+      "part": "back",
+      "partName": "Pumpkin Shell",
+      "range": "melee",
+      "text": "Draw a card if this Critter's shield holds this round.",
+      "effects": [
+        {
+          "on": "roundEnd",
+          "if": [
+            {
+              "shieldIntact": true
+            }
+          ],
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thornSnare",
+      "name": "Thorn Snare",
+      "class": "plant",
+      "cost": 1,
+      "attack": 110,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Prickle Horn",
+      "range": "melee",
+      "text": "Deal 120% damage if this Critter acts last.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "actsLast": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "morningDew",
+      "name": "Morning Dew",
+      "class": "plant",
+      "cost": 0,
+      "attack": 0,
+      "shield": 30,
+      "part": "back",
+      "partName": "Mint Leaves",
+      "range": "support",
+      "text": "Remove all debuffs from the frontline teammate.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "cleanse": "frontline"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seedShot",
+      "name": "Seed Shot",
+      "class": "plant",
+      "cost": 1,
+      "attack": 30,
+      "shield": 50,
+      "part": "horn",
+      "partName": "Pod Cannon",
+      "range": "ranged",
+      "text": "Targets the fastest enemy.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "target": "fastest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mushroomMend",
+      "name": "Mushroom Mend",
+      "class": "plant",
+      "cost": 1,
+      "attack": 0,
+      "shield": 50,
+      "part": "back",
+      "partName": "Toadstool",
+      "range": "support",
+      "text": "Heal this Critter for 120 HP.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "heal": {
+                "amount": 120,
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pepperPop",
+      "name": "Pepper Pop",
+      "class": "plant",
+      "cost": 1,
+      "attack": 80,
+      "shield": 60,
+      "part": "tail",
+      "partName": "Hot Pepper Tail",
+      "range": "melee",
+      "text": "Disable the target's mouth cards next round.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "disable": {
+                "what": "mouth",
+                "to": "target",
+                "rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honeyFeast",
+      "name": "Honey Feast",
+      "class": "plant",
+      "cost": 2,
+      "attack": 0,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Cake Horn",
+      "range": "support",
+      "text": "Heal the frontline teammate for 270 HP.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "heal": {
+                "amount": 270,
+                "to": "frontline"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radishRocket",
+      "name": "Radish Rocket",
+      "class": "plant",
+      "cost": 1,
+      "attack": 60,
+      "shield": 80,
+      "part": "back",
+      "partName": "Turnip Top",
+      "range": "ranged",
+      "text": "Targets a Bird enemy when comboed with 2 or more cards.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 3
+            }
+          ],
+          "do": [
+            {
+              "target": {
+                "class": "bird"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leafyLunch",
+      "name": "Leafy Lunch",
+      "class": "plant",
+      "cost": 1,
+      "attack": 75,
+      "shield": 75,
+      "part": "mouth",
+      "partName": "Herbivore Mouth",
+      "range": "melee",
+      "text": "Against Plant enemies, heal this Critter by the damage dealt.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "targetClass": [
+                "plant"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "lifesteal": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "greensSnatch",
+      "name": "Greens Snatch",
+      "class": "plant",
+      "cost": 1,
+      "attack": 30,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Sprout Mouth",
+      "range": "melee",
+      "text": "When comboed, steal 1 energy from the enemy.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "stealEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "splinterStab",
+      "name": "Splinter Stab",
+      "class": "plant",
+      "cost": 1,
+      "attack": 105,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Wood Horn",
+      "range": "melee",
+      "text": "Deal 120% damage if this Critter's shield is broken.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "shieldBroken": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spikeBulwark",
+      "name": "Spike Bulwark",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 20,
+      "shield": 80,
+      "part": "back",
+      "partName": "Spiked Shell",
+      "range": "melee",
+      "text": "Reflect 40% of melee damage back at the attacker.",
+      "effects": [
+        {
+          "on": "round",
+          "do": [
+            {
+              "reflect": {
+                "pct": 0.4,
+                "range": "melee"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crunch",
+      "name": "Crunch",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 75,
+      "shield": 50,
+      "part": "mouth",
+      "partName": "Croc Jaw",
+      "range": "melee",
+      "text": "Stun the target when comboed with at least 2 other cards.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "combo": 3
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "stun",
+                "to": "target"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closeShave",
+      "name": "Close Shave",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 90,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Gecko Tail",
+      "range": "melee",
+      "text": "Take 15% less damage this round.",
+      "effects": [
+        {
+          "on": "round",
+          "do": [
+            {
+              "damageTaken": 0.85
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pryLoose",
+      "name": "Pry Loose",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 105,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Hook Horn",
+      "range": "melee",
+      "text": "Apply Speed- to the target for 2 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "speedDown",
+                "to": "target",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boneChop",
+      "name": "Bone Chop",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 70,
+      "shield": 70,
+      "part": "back",
+      "partName": "Bone Fin",
+      "range": "melee",
+      "text": "Draw a card when this Critter's shield breaks.",
+      "effects": [
+        {
+          "on": "shieldBreak",
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "potVolley",
+      "name": "Pot Volley",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 90,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Jar Tail",
+      "range": "ranged",
+      "text": "An attack that breaks this Critter's shield deals no extra damage. Once per round.",
+      "effects": [
+        {
+          "on": "shieldBreak",
+          "do": [
+            {
+              "blockOverflow": true
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "snapBite",
+      "name": "Snap Bite",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 85,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Snapper Mouth",
+      "range": "melee",
+      "text": "Gain 1 energy if the target is faster than this Critter.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "target": "faster"
+            }
+          ],
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nerveVenom",
+      "name": "Nerve Venom",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 100,
+      "shield": 50,
+      "part": "tail",
+      "partName": "Beaded Tail",
+      "range": "ranged",
+      "text": "Apply 2 Attack- to poisoned enemies.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "target": "poisoned"
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "attackDown",
+                "to": "target",
+                "stacks": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "riverStrike",
+      "name": "River Strike",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 85,
+      "shield": 60,
+      "part": "back",
+      "partName": "Croc Ridge",
+      "range": "ranged",
+      "text": "Apply Speed- to the target for 2 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "speedDown",
+                "to": "target",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "regrowScales",
+      "name": "Regrow Scales",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 90,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Knobby Horn",
+      "range": "melee",
+      "text": "Regain 20 shield every turn.",
+      "effects": [
+        {
+          "on": "turn",
+          "do": [
+            {
+              "shield": {
+                "flat": 20,
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mudFling",
+      "name": "Mud Fling",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 70,
+      "shield": 60,
+      "part": "horn",
+      "partName": "Dung Horn",
+      "range": "ranged",
+      "text": "Apply Stench to the target for 3 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "stench",
+                "to": "target",
+                "rounds": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flakeDart",
+      "name": "Flake Dart",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 75,
+      "shield": 60,
+      "part": "tail",
+      "partName": "Flake Tail",
+      "range": "ranged",
+      "text": "Gain 1 energy when hitting a buffed enemy.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "target": "buffed"
+            }
+          ],
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armoredLunge",
+      "name": "Armored Lunge",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Scaled Horn",
+      "range": "melee",
+      "family": "lunge",
+      "text": "Deal 120% damage when chained with another Lunge card.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "chainWith": {
+                "family": "lunge",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slickGuard",
+      "name": "Slick Guard",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 10,
+      "shield": 145,
+      "part": "back",
+      "partName": "Turtle Dome",
+      "range": "melee",
+      "text": "Give adjacent teammates 15% of this Critter's shield.",
+      "effects": [
+        {
+          "on": "play",
+          "do": [
+            {
+              "shield": {
+                "pct": 0.15,
+                "of": "current",
+                "to": "adjacent"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flankRaid",
+      "name": "Flank Raid",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 20,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Gummy Bite",
+      "range": "melee",
+      "text": "Targets the furthest enemy.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "target": "furthest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spineToss",
+      "name": "Spine Toss",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "part": "back",
+      "partName": "Spine Ridge",
+      "range": "ranged",
+      "text": "Targets the enemy with the lowest shield when comboed with 2 or more cards.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 3
+            }
+          ],
+          "do": [
+            {
+              "target": "lowestShield"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ambush",
+      "name": "Ambush",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 100,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Viper Horn",
+      "range": "melee",
+      "text": "Deal 130% damage if the target is faster than this Critter.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "target": "faster"
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pebbleSling",
+      "name": "Pebble Sling",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 90,
+      "shield": 40,
+      "part": "horn",
+      "partName": "Catapult Horn",
+      "range": "ranged",
+      "text": "Reflect 40% of ranged damage back at the attacker.",
+      "effects": [
+        {
+          "on": "round",
+          "do": [
+            {
+              "reflect": {
+                "pct": 0.4,
+                "range": "ranged"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "littleSwing",
+      "name": "Little Swing",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 85,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Club Tail",
+      "range": "melee",
+      "text": "Deal 150% damage after round 4.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "roundAfter": 4
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "toxicSpit",
+      "name": "Toxic Spit",
+      "class": "reptile",
+      "cost": 0,
+      "attack": 20,
+      "shield": 20,
+      "part": "tail",
+      "partName": "Reed Snake Tail",
+      "range": "ranged",
+      "text": "Apply 1 Poison to the target.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "poison",
+                "to": "target",
+                "stacks": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vineShiv",
+      "name": "Vine Shiv",
+      "class": "reptile",
+      "cost": 0,
+      "attack": 25,
+      "shield": 30,
+      "part": "back",
+      "partName": "Bramble Back",
+      "range": "ranged",
+      "text": "Double this card's shield when comboed with a Plant card.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "comboWith": {
+                "class": "plant",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "pct": 1,
+                "of": "card",
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grinBite",
+      "name": "Grin Bite",
+      "class": "reptile",
+      "cost": 1,
+      "attack": 95,
+      "shield": 55,
+      "part": "mouth",
+      "partName": "Razor Grin",
+      "range": "melee",
+      "text": "Against Aquatic enemies, heal this Critter by the damage dealt.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "targetClass": [
+                "aquatic"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "lifesteal": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crankySnap",
+      "name": "Cranky Snap",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "part": "mouth",
+      "partName": "Sucker Lips",
+      "range": "melee",
+      "text": "Deal 120% damage if this Critter's HP is below 50%.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfHpBelow": 0.5
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reefGarden",
+      "name": "Reef Garden",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 75,
+      "shield": 30,
+      "part": "horn",
+      "partName": "Coral Horn",
+      "range": "ranged",
+      "family": "coral",
+      "text": "Each hit restores 50 HP for every Coral part this Critter has.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "heal": {
+                "amount": 50,
+                "to": "self",
+                "perPart": "coral"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inkBubble",
+      "name": "Ink Bubble",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Ink Tail",
+      "range": "ranged",
+      "text": "Apply Jinx to the target for 4 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "jinx",
+                "to": "target",
+                "rounds": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clamCleave",
+      "name": "Clam Cleave",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 115,
+      "shield": 35,
+      "part": "horn",
+      "partName": "Clam Horn",
+      "range": "melee",
+      "text": "Gain Attack+ when hitting a Beast, Bug or Mech enemy.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "targetClass": [
+                "beast",
+                "bug",
+                "mech"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "attackUp",
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redTide",
+      "name": "Red Tide",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 120,
+      "shield": 30,
+      "part": "mouth",
+      "partName": "Piranha Mouth",
+      "range": "melee",
+      "text": "Targets the most injured enemy if this Critter's HP is below 50%.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "selfHpBelow": 0.5
+            }
+          ],
+          "do": [
+            {
+              "target": "injured"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abyssGore",
+      "name": "Abyss Gore",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 80,
+      "shield": 50,
+      "part": "horn",
+      "partName": "Narwhal Horn",
+      "range": "melee",
+      "text": "Deal bonus damage equal to 30% of the shield gained at round start.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "bonusFromShield": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lureHook",
+      "name": "Lure Hook",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 120,
+      "shield": 25,
+      "part": "mouth",
+      "partName": "Angler Mouth",
+      "range": "melee",
+      "text": "Gain Attack+ when hitting a Plant, Reptile or Dusk enemy.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "targetClass": [
+                "reptile",
+                "plant",
+                "dusk"
+              ]
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "attackUp",
+                "to": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sideSlap",
+      "name": "Side Slap",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 100,
+      "shield": 45,
+      "part": "tail",
+      "partName": "Fin Tail",
+      "range": "melee",
+      "text": "Deal 120% damage if this Critter acts first.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "actsFirst": true
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heroBreaker",
+      "name": "Hero Breaker",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 125,
+      "shield": 20,
+      "part": "horn",
+      "partName": "Swordfin",
+      "range": "ranged",
+      "text": "End the target's Last Stand.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "endLastStand": "target"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "currentRush",
+      "name": "Current Rush",
+      "class": "bug",
+      "cost": 0,
+      "attack": 40,
+      "shield": 0,
+      "part": "horn",
+      "partName": "Drowsy Horn",
+      "range": "melee",
+      "text": "Apply Speed- to the target for 2 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "speedDown",
+                "to": "target",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "finDart",
+      "name": "Fin Dart",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 100,
+      "shield": 35,
+      "part": "back",
+      "partName": "Dart Fin",
+      "range": "ranged",
+      "text": "Draw a card when hitting an idle enemy.",
+      "effects": [
+        {
+          "on": "hit",
+          "if": [
+            {
+              "target": "idle"
+            }
+          ],
+          "do": [
+            {
+              "draw": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conchJab",
+      "name": "Conch Jab",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 125,
+      "shield": 25,
+      "part": "horn",
+      "partName": "Conch Horn",
+      "range": "melee",
+      "text": "Deal 150% damage to an idle enemy.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "target": "idle"
+            }
+          ],
+          "do": [
+            {
+              "damage": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snailHide",
+      "name": "Snail Hide",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 0,
+      "shield": 120,
+      "part": "back",
+      "partName": "Whorl Shell",
+      "range": "melee",
+      "text": "This Critter cannot be critically hit this round.",
+      "effects": [
+        {
+          "on": "round",
+          "do": [
+            {
+              "critImmune": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sunkenWreck",
+      "name": "Sunken Wreck",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 85,
+      "shield": 60,
+      "part": "back",
+      "partName": "Wreck Shell",
+      "range": "melee",
+      "text": "Gain Attack+ when this Critter's shield breaks. Once per round.",
+      "effects": [
+        {
+          "on": "shieldBreak",
+          "do": [
+            {
+              "status": {
+                "id": "attackUp",
+                "to": "self"
+              }
+            }
+          ],
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "spinePoke",
+      "name": "Spine Poke",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 100,
+      "shield": 20,
+      "part": "back",
+      "partName": "Urchin Back",
+      "range": "melee",
+      "text": "Prefers an idle enemy when comboed with at least 2 other cards.",
+      "effects": [
+        {
+          "on": "attack",
+          "if": [
+            {
+              "combo": 3
+            }
+          ],
+          "do": [
+            {
+              "target": "idle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starThrow",
+      "name": "Star Throw",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 115,
+      "shield": 15,
+      "part": "horn",
+      "partName": "Starfish Horn",
+      "range": "ranged",
+      "text": "If this card drops the target to 0 HP, it cannot enter Last Stand.",
+      "effects": [
+        {
+          "on": "attack",
+          "do": [
+            {
+              "noLastStand": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slipAway",
+      "name": "Slip Away",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 100,
+      "shield": 35,
+      "part": "back",
+      "partName": "Goldfin Back",
+      "range": "melee",
+      "text": "Gain Speed+ for 2 rounds when attacked.",
+      "effects": [
+        {
+          "on": "struck",
+          "do": [
+            {
+              "status": {
+                "id": "speedUp",
+                "to": "self",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tailFlick",
+      "name": "Tail Flick",
+      "class": "aquatic",
+      "cost": 0,
+      "attack": 20,
+      "shield": 0,
+      "part": "tail",
+      "partName": "Shrimp Tail",
+      "range": "melee",
+      "text": "Gain 1 energy when comboed.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "combo": 2
+            }
+          ],
+          "do": [
+            {
+              "gainEnergy": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salmonRun",
+      "name": "Salmon Run",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 110,
+      "shield": 30,
+      "part": "tail",
+      "partName": "Carp Tail",
+      "range": "melee",
+      "text": "Gain Speed+ for 2 rounds when comboed with another Aquatic card.",
+      "effects": [
+        {
+          "on": "play",
+          "if": [
+            {
+              "comboWith": {
+                "class": "aquatic",
+                "count": 1
+              }
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "speedUp",
+                "to": "self",
+                "rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bubbleOrb",
+      "name": "Bubble Orb",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 110,
+      "shield": 40,
+      "part": "tail",
+      "partName": "Bubble Tail",
+      "range": "ranged",
+      "text": "Apply Chill to the target for 4 rounds.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "status": {
+                "id": "chill",
+                "to": "target",
+                "rounds": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reefBloom",
+      "name": "Reef Bloom",
+      "class": "aquatic",
+      "cost": 1,
+      "attack": 75,
+      "shield": 30,
+      "part": "back",
+      "partName": "Coral Back",
+      "range": "melee",
+      "family": "coral",
+      "text": "Each hit restores 50 HP for every Coral part this Critter has.",
+      "effects": [
+        {
+          "on": "hit",
+          "do": [
+            {
+              "heal": {
+                "amount": 50,
+                "to": "self",
+                "perPart": "coral"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "eyes": [
+    {
+      "name": "Bubble Eyes",
+      "class": "aquatic"
+    },
+    {
+      "name": "Pearl Eyes",
+      "class": "aquatic"
+    },
+    {
+      "name": "Tide Gaze",
+      "class": "aquatic"
+    },
+    {
+      "name": "Ember Eyes",
+      "class": "beast"
+    },
+    {
+      "name": "Hunter Eyes",
+      "class": "beast"
+    },
+    {
+      "name": "Drowsy Eyes",
+      "class": "beast"
+    },
+    {
+      "name": "Bright Eyes",
+      "class": "bird"
+    },
+    {
+      "name": "Owl Eyes",
+      "class": "bird"
+    },
+    {
+      "name": "Starry Eyes",
+      "class": "bird"
+    },
+    {
+      "name": "Compound Eyes",
+      "class": "bug"
+    },
+    {
+      "name": "Glow Eyes",
+      "class": "bug"
+    },
+    {
+      "name": "Bead Eyes",
+      "class": "bug"
+    },
+    {
+      "name": "Seed Eyes",
+      "class": "plant"
+    },
+    {
+      "name": "Dewdrop Eyes",
+      "class": "plant"
+    },
+    {
+      "name": "Sprout Eyes",
+      "class": "plant"
+    },
+    {
+      "name": "Slit Eyes",
+      "class": "reptile"
+    },
+    {
+      "name": "Amber Eyes",
+      "class": "reptile"
+    },
+    {
+      "name": "Scale Eyes",
+      "class": "reptile"
+    }
+  ],
+  "ears": [
+    {
+      "name": "Fin Ears",
+      "class": "aquatic"
+    },
+    {
+      "name": "Gill Frills",
+      "class": "aquatic"
+    },
+    {
+      "name": "Shell Ears",
+      "class": "aquatic"
+    },
+    {
+      "name": "Pointy Ears",
+      "class": "beast"
+    },
+    {
+      "name": "Fluff Ears",
+      "class": "beast"
+    },
+    {
+      "name": "Torn Ear",
+      "class": "beast"
+    },
+    {
+      "name": "Feather Tufts",
+      "class": "bird"
+    },
+    {
+      "name": "Plume Ears",
+      "class": "bird"
+    },
+    {
+      "name": "Down Ears",
+      "class": "bird"
+    },
+    {
+      "name": "Feeler Ears",
+      "class": "bug"
+    },
+    {
+      "name": "Gauze Ears",
+      "class": "bug"
+    },
+    {
+      "name": "Hopper Ears",
+      "class": "bug"
+    },
+    {
+      "name": "Leaf Ears",
+      "class": "plant"
+    },
+    {
+      "name": "Petal Ears",
+      "class": "plant"
+    },
+    {
+      "name": "Clover Ears",
+      "class": "plant"
+    },
+    {
+      "name": "Frill Ears",
+      "class": "reptile"
+    },
+    {
+      "name": "Scaled Ears",
+      "class": "reptile"
+    },
+    {
+      "name": "Crest Ears",
+      "class": "reptile"
+    }
+  ]
+}
